@@ -16,7 +16,7 @@ from the shop Google account. Customer uploads do not require Google sign-in.
   Browser configuration comes from the FIREBASE_* variables; publish firestore.rules when
   rules change. Only trusted staff should have Firebase accounts: the rules treat every
   signed-in email account as staff, so keep public signup disabled. Customers do not sign in.
-- Google Drive belongs to gianelynprinting@gmail.com. New uploads use its
+- Google Drive belongs to whichever account the admin connects in Settings. New uploads use its
   private PrintHub Orders folder and support up to 25 MiB each. A folder
   created before this rename keeps its old name in Drive; the app finds it by ID.
 - Google Drive is the only file-storage service, including the payment QR.

@@ -19,7 +19,8 @@ module.exports = async function(req,res){
   const headers={Authorization:'Bearer '+tokens.access_token};
   const about=await d.request('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)',{headers});
   if(!about.ok)d.fail(502,'Could not verify the connected Google account.');
-  if((await about.json()).user?.emailAddress?.toLowerCase()!==d.SHOP_EMAIL)d.fail(400,'Choose '+d.SHOP_EMAIL+' when connecting Google Drive.');
+  const connectedEmail=(await about.json()).user?.emailAddress?.toLowerCase();
+  if(!connectedEmail)d.fail(502,'Could not verify the connected Google account.');
   let previous=await d.getConnection(),folderId=previous?.folderId;
   if(folderId){
    const folder=await d.request('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(folderId)+'?fields=id,trashed',{headers});
@@ -31,7 +32,7 @@ module.exports = async function(req,res){
    folderId=(await created.json()).id;
   }
   if(!folderId)d.fail(502,'The shop upload folder is unavailable.');
-  await d.saveConnection({refreshToken:tokens.refresh_token,folderId,email:d.SHOP_EMAIL},state.firebaseToken);
+  await d.saveConnection({refreshToken:tokens.refresh_token,folderId,email:connectedEmail},state.firebaseToken);
   res.setHeader('Location','/admin.html?drive=connected');
  }catch(e){
   message=e instanceof d.HttpError?e.message:'Could not finish the Drive connection. Please try again.';
