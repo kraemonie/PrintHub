@@ -174,8 +174,9 @@ download checks, receipt-protected deletion, payment QR safety, and expiry.
 
 ## Change the site
 
-- Rates are in `pricing.mjs`. The rate card shown to customers is in
-  `index.html`, so update both.
+- Rates per printed page are changed by staff in the admin **Prices** tab. They
+  are saved in Firestore (`settings/prices`). If that document is missing, the
+  built-in rates in `pricing.mjs` are used.
 - Colours and type are set in the `:root` block at the top of `ui.css`.
 - Access rules are in `firestore.rules`. Publish them after any change.
 - Deployment changes, environment variables, and Google Drive setup are in

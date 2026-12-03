@@ -1,5 +1,14 @@
+// Built-in rates per printed page: [short/A4 paper, long paper]. Staff can change them in the admin Prices tab (settings/prices).
+export const DEFAULT_RATES = {'Text only':[5,5],'With graphics':[10,15],'Minimal color':[10,10],'Full color':[25,25]};
+export const COVERAGES = Object.keys(DEFAULT_RATES);
+let rates = DEFAULT_RATES;
+export function setRates(next) { rates = next; }
+export function validRates(next) {
+  return !!next && typeof next === 'object' && COVERAGES.every(c =>
+    Array.isArray(next[c]) && next[c].length === 2 && next[c].every(n => Number.isInteger(n) && n >= 1 && n <= 1000));
+}
+
 export function unitRate(item) {
-  const rates = {'Text only':[5,5],'With graphics':[10,15],'Minimal color':[10,10],'Full color':[25,25]};
   if (!rates[item.coverage]) throw Error('Choose a valid print type.');
   return rates[item.coverage][item.size.startsWith('Long') ? 1 : 0];
 }
