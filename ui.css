@@ -112,9 +112,10 @@ main{padding:44px 48px;min-width:0;max-width:1600px;width:100%;margin:auto}
 .st span{font-size:14px;color:var(--mut)}
 .bar{display:flex;gap:12px;flex-wrap:wrap;margin:28px 0;align-items:center}
 .bar input{max-width:320px}
-.bar .chip,.seg .chip{display:inline-block;border:1px solid var(--line);background:#fff;border-radius:var(--r-sm);min-height:40px;padding:8px 14px;color:var(--mut);font-size:14px;font-weight:500}
+.bar .chip,.seg .chip{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;border:1px solid var(--line);background:#fff;border-radius:var(--r-sm);min-height:40px;padding:8px 14px;color:var(--mut);font-size:14px;font-weight:500}
 .bar .chip:hover,.seg .chip:hover{border-color:var(--blue);color:var(--blue)}
 .bar .chip.on,.seg .chip.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.bar .chip{min-height:48px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:18px}
 .grid .card{margin:0}
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
