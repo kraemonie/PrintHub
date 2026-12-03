@@ -24,8 +24,8 @@
 <div id="vPrices" class="hide"><header class="page-heading"><h1>Prices</h1><p class="s">Rates per printed page. Changes apply to orders placed after you save.</p></header>
 <section class="card payment-settings noprint"><div id="rateRows"></div><button class="btn" id="saveRates" style="margin-top:16px">Save prices</button><p id="ratesMessage" role="status"></p></section></div>
 <div id="vSettings" class="hide"><header class="page-heading"><h1>Settings</h1><p class="s">Manage file storage and your shop payment QR.</p></header>
-<section class="card payment-settings noprint"><h2>Google Drive</h2><p id="driveStatus" role="status">Checking storage connection…</p><button class="btn" id="connectDrive" disabled>Connect Google Drive</button><p class="s">Connect the shop account to accept files up to 25 MB. Drive files expire after 10 days and are removed by daily cleanup; order records stay in Orders.</p></section>
-<section class="card payment-settings noprint"><h2>Shop payment QR</h2><p class="s">Drop your QR Ph image here or choose it from your device. Customers will see the saved QR at checkout.</p><input id="paymentQr" type="file" accept="image/png,image/jpeg,image/webp" class="hide"><button type="button" class="pick" id="qrDrop"><strong>Drop your QR image here</strong><small>or tap to choose · PNG, JPG or WebP · up to 5 MB</small></button><img id="qrPreview" class="hide" alt="Shop QR Ph preview" style="display:block;width:260px;max-width:100%;margin:16px auto"><p id="qrFileName" class="s"></p><button class="btn" id="savePayment" disabled>Save payment QR</button><p id="paymentMessage" role="status"></p></section></div></main></div>
+<section class="card payment-settings noprint"><h2>Google Drive</h2><p id="driveStatus" role="status">Checking storage connection…</p><button class="btn" id="connectDrive" disabled>Connect Google Drive</button> <button class="btn red" id="disconnectDrive">Disconnect Drive</button><p class="s">Connect the shop account to accept files up to 25 MB. Drive files expire after 10 days and are removed by daily cleanup; order records stay in Orders.</p></section>
+<section class="card payment-settings noprint"><h2>Shop payment QR</h2><p class="s">Drop your QR Ph image here or choose it from your device. Customers will see the saved QR at checkout.</p><input id="paymentQr" type="file" accept="image/png,image/jpeg,image/webp" class="hide"><button type="button" class="pick" id="qrDrop"><strong>Drop your QR image here</strong><small>or tap to choose · PNG, JPG or WebP · up to 5 MB</small></button><img id="qrPreview" class="hide" alt="Shop QR Ph preview" style="display:block;width:260px;max-width:100%;margin:16px auto"><p id="qrFileName" class="s"></p><button class="btn" id="savePayment" disabled>Save payment QR</button> <button class="btn red" id="removeQr">Remove QR</button><p id="paymentMessage" role="status"></p></section></div></main></div>
 
 <script type="module">
 import {readFile as readStoredFile} from './storage.mjs';
@@ -52,6 +52,16 @@ async function checkDrive(){
   $('connectDrive').disabled=!result.configured;
  }catch(e){$('driveStatus').textContent=e.message;$('connectDrive').disabled=true;}
 }
+$('disconnectDrive').onclick=async()=>{
+ if(!confirm('Disconnect Google Drive? New uploads will stop until you connect again.'))return;
+ try{await deleteDoc(doc(db,'settings','storage'));await checkDrive()}
+ catch(e){$('driveStatus').textContent='Could not disconnect Drive. Check your connection and try again.'}
+};
+$('removeQr').onclick=async()=>{
+ if(!confirm('Remove the payment QR? Customers will only be able to pay cash until you upload a new one.'))return;
+ try{await deleteDoc(doc(db,'settings','payment'));$('qrPreview').classList.add('hide');$('qrPreview').removeAttribute('src');$('paymentMessage').textContent='Payment QR removed. Customers can only pay cash.'}
+ catch(e){$('paymentMessage').textContent='Could not remove the payment QR. Try again.'}
+};
 $('connectDrive').onclick=async()=>{
  const button=$('connectDrive');button.disabled=true;
  try{
