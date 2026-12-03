@@ -123,13 +123,16 @@ window.markPayment=async(c)=>{try{await updateDoc(doc(db,'orders',c),{paymentSta
 function beep(){try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.value=.12;o.start();o.stop(a.currentTime+.25)}catch(e){}}
 const rateRows=$('rateRows');
 rateRows.innerHTML=COVERAGES.map((c,i)=>`<div class="rate-row"><b>${esc(c)}</b><label>Short / A4 paper <input type="number" min="1" max="1000" step="1" id="rate-${i}-0"></label><label>Long paper <input type="number" min="1" max="1000" step="1" id="rate-${i}-1"></label></div>`).join('');
-const fillRates=r=>COVERAGES.forEach((c,i)=>{$('rate-'+i+'-0').value=r[c][0];$('rate-'+i+'-1').value=r[c][1]});
+let savedRates=DEFAULT_RATES;
+const fillRates=r=>{savedRates=r;COVERAGES.forEach((c,i)=>{$('rate-'+i+'-0').value=r[c][0];$('rate-'+i+'-1').value=r[c][1]})};
 fillRates(DEFAULT_RATES);
 getDoc(doc(db,'settings','prices')).then(s=>{const r=s.data()?.rates;if(validRates(r))fillRates(r)}).catch(()=>{});
 $('saveRates').onclick=async()=>{
  const r={};COVERAGES.forEach((c,i)=>r[c]=[Number($('rate-'+i+'-0').value),Number($('rate-'+i+'-1').value)]);
  if(!validRates(r)){$('ratesMessage').textContent='Each rate must be a whole number from 1 to 1,000.';return}
- try{await setDoc(doc(db,'settings','prices'),{rates:r});$('ratesMessage').textContent='Prices saved. New orders use these rates.'}
+ const changes=COVERAGES.flatMap(c=>[0,1].filter(k=>savedRates[c][k]!==r[c][k]).map(k=>esc(c+' ('+(k?'long':'short')+' paper): ₱'+savedRates[c][k]+' → ₱'+r[c][k])));
+ if(!changes.length){$('ratesMessage').textContent='No changes to save.';return}
+ try{await setDoc(doc(db,'settings','prices'),{rates:r});fillRates(r);$('ratesMessage').innerHTML='<strong>Prices saved. New orders use these rates.</strong><br>Changed: '+changes.join('<br>')}
  catch(e){$('ratesMessage').textContent='Could not save prices. Check your connection and try again.'}
 };
 function view(v){$('vOrd').classList.toggle('hide',v!='o');$('vPrices').classList.toggle('hide',v!='p');$('nP').classList.toggle('on',v=='p');$('vQr').classList.toggle('hide',v!='q');$('vSettings').classList.toggle('hide',v!='s');$('nO').classList.toggle('on',v=='o');$('nQ').classList.toggle('on',v=='q');$('nS').classList.toggle('on',v=='s')}
