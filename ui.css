@@ -84,6 +84,7 @@ input:focus-visible,button:focus-visible,a:focus-visible,select:focus-visible{ou
 .payment-choices{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .payment-choice{display:flex;align-items:center;gap:12px;padding:16px;margin:0;border:1px solid var(--line);border-radius:var(--r-md);background:#fff;cursor:pointer;transition:border-color .15s,background .15s}
 .payment-choice:has(input:checked){background:var(--blue-soft);border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
+.payment-choice:has(input:disabled){opacity:.55;cursor:not-allowed;background:var(--tint)}
 .payment-choice input[type=radio]{width:18px;min-height:18px;height:18px;padding:0;flex-shrink:0;accent-color:var(--blue)}
 .payment-choice svg{flex-shrink:0;color:var(--blue)}
 .payment-choice span{min-width:0}
