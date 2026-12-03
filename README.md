@@ -28,12 +28,12 @@ print shop's ordering online, so customers can order without a visit or a call.
 ## Launch video
 
 A 21-second video of the whole flow: upload, settings, the order code, and the
-order board moving from Printing to Ready. Click the picture to watch it. All
-order codes and file names in the video are sample data.
+order board moving from Printing to Ready. All order codes and file names in the
+video are sample data. The clip plays on its own and loops.
 
-[![PrintHub launch video](docs/brag.jpg)](docs/brag.mp4)
+![PrintHub launch video](docs/brag.gif)
 
-Video file: [docs/brag.mp4](docs/brag.mp4)
+Sound and full quality: [docs/brag.mp4](docs/brag.mp4)
 
 ## Screenshots
 
