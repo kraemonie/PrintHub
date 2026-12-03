@@ -133,18 +133,19 @@ function draw(){
    <div class="top"><span class="code">${esc(o.code)}</span><span class="tag ${esc(o.status)}">${esc(o.status)}</span></div>
    <div class="dt">${o.createdAt?o.createdAt.toDate().toLocaleString():''} · Customer confirmed </div>
    ${(o.name||o.contact)?`<div><b>${esc(o.name||'')}</b> ${esc(o.contact||'')}</div>`:''}
-   <div class="fl payment-detail">Payment: ${esc(o.paymentMethod||"Cash")} · ${esc(o.paymentStatus||"Pending")}<br>Total: ${typeof o.total=="number"?"₱"+o.total.toFixed(2):"Staff to confirm"}${o.paymentStatus!="Paid"?`<button class="btn" onclick="markPayment('${esc(o.code)}')">Mark payment paid</button>`:""}</div>
+   <div class="fl payment-detail">Payment: ${esc(o.paymentMethod||"Cash")} · ${esc(o.paymentStatus||"Pending")}<br>Total: ${typeof o.total=="number"?"₱"+o.total.toFixed(2):"Staff to confirm"}${o.paymentStatus!="Paid"?`<button class="btn" data-act="pay" data-code="${esc(o.code)}">Mark payment paid</button>`:""}</div>
    ${o.files.map((f,i)=>`<div class="fl"><b>${esc(f.name)}</b><br>${esc(f.coverage||f.color)} · ${esc(f.size)} · ${esc(f.paper)}<br>${esc(f.sides)} · ${esc(f.printedPageCount||f.pageCount||'Unspecified')} page(s) × ${esc(f.copies)} copies${typeof f.lineTotal==='number'?' · ₱'+f.lineTotal.toFixed(2):''} · Pages: ${esc(f.pages)}${f.note?'<br>Note: '+esc(f.note):''}
    ${fileActions(f,o,i)}</div>`).join('')}
-   <div class="seg">${ST.map(s=>`<button class="chip ${o.status==s?'on':''}" onclick="us('${esc(o.code)}','${s}')">${s}</button>`).join('')}<button class="btn red" style="min-height:36px;margin-left:auto" onclick="del('${esc(o.code)}')">Delete</button></div></div>`).join(''):'<div class="card" style="color:var(--mut)">No orders here.</div>';
+   <div class="seg">${ST.map(s=>`<button class="chip ${o.status==s?'on':''}" data-act="status" data-code="${esc(o.code)}" data-status="${s}">${s}</button>`).join('')}<button class="btn red" style="min-height:36px;margin-left:auto" data-act="del" data-code="${esc(o.code)}">Delete</button></div></div>`).join(''):'<div class="card" style="color:var(--mut)">No orders here.</div>';
 }
 function fileActions(file,order,index){
  const created=order.createdAt?.toDate?.()?.getTime();
  const expiry=file.storage==='drive'?(Date.parse(file.expiresAt)||(created?created+10*24*60*60*1000:0)):0;
  if(expiry&&expiry<=Date.now())return '<p class="s">File expired after 10 days. Ask the customer to upload it again.</p>';
  const note=expiry?'<p class="s">Available until '+esc(new Date(expiry).toLocaleString())+'</p>':'';
- return note+`<div class="act"><button class="btn sec" onclick="openFile('${esc(order.code)}',${index})">Open</button><button class="btn" onclick="pr('${esc(order.code)}',${index})"> Print</button></div>`;
+ return note+`<div class="act"><button class="btn sec" data-act="open" data-code="${esc(order.code)}" data-index="${index}">Open</button><button class="btn" data-act="print" data-code="${esc(order.code)}" data-index="${index}"> Print</button></div>`;
 }
+$('list').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const c=b.dataset.code,i=+b.dataset.index,a=b.dataset.act;if(a==='pay')window.markPayment(c);else if(a==='status')window.us(c,b.dataset.status);else if(a==='del')window.del(c);else if(a==='open')window.openFile(c,i);else if(a==='print')window.pr(c,i)});
 window.sf=s=>{flt=s;draw()};
 window.openFile=async(c,i)=>{
  const target=window.open('about:blank','_blank');
