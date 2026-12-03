@@ -2,12 +2,15 @@
 
 PrintHub is an online ordering website for a print shop. Customers upload
 their files on their phone or laptop, choose print settings, and get an order
-code to show at the counter. Shop staff manage those orders in a private admin
-page, print the customer QR poster, and set up storage and the payment QR.
+code to show at the counter. They can then follow the order on a live board
+until it is ready. Shop staff manage the orders in a private admin page, print
+the customer QR poster, and set up storage and the payment QR.
 
 **Live link:** https://printhub-portal.vercel.app/
 
 **Admin link (staff sign-in):** https://printhub-portal.vercel.app/admin.html
+
+**Order board (public):** https://printhub-portal.vercel.app/board.html
 
 ## Problem
 
@@ -24,21 +27,39 @@ print shop's ordering online, so customers can order without a visit or a call.
 
 ## Screenshots
 
-Screenshots of the customer page, the order summary, and the staff Orders view
-will be added once the site is live on the final domain.
+**Customer page (phone)**
+
+![Customer ordering page on a phone](docs/screenshots/customer-mobile.png)
+
+**Customer page (desktop)**
+
+![Customer ordering page on a desktop](docs/screenshots/customer-desktop.png)
+
+**Order board (phone)**
+
+![Order board on a phone](docs/screenshots/board-mobile.png)
+
+**Order board (desktop)**
+
+![Order board on a desktop](docs/screenshots/board-desktop.png)
+
+The screenshots show the empty state, before any order is printing.
 
 ## User guide
 
-- **Customers:** follow the three steps below, then show the order code at the
-  counter.
+- **Customers:** follow the steps under "How the customer order works", then
+  show the order code at the counter. Use the order board to follow progress,
+  or allow notifications to be told when the order is ready.
 - **Staff:** sign in on the [admin page](https://printhub-portal.vercel.app/admin.html),
   check new orders, open or print each file, mark payments, and update status.
+  Setting an order to **Printing** or **Done** also updates the public board.
   The QR Code view prints the customer poster. Settings connects Google Drive
   and uploads the payment QR.
 
 ## Links
 
 - Live customer page: https://printhub-portal.vercel.app/
+- Order board: https://printhub-portal.vercel.app/board.html
 - Admin page: https://printhub-portal.vercel.app/admin.html
 - Privacy notice: https://printhub-portal.vercel.app/privacy.html
 - Deployment and operations: [SETUP.md](SETUP.md)
@@ -55,10 +76,29 @@ will be added once the site is live on the final domain.
    print type, paper, and one- or two-sided printing, then sets the number of
    copies and optional page ranges. The page shows a running estimate in pesos.
 3. **Check and send.** The customer reviews the totals, chooses cash at the
-   counter or QR Ph, and confirms the order. The files upload, and the page
-   shows the order code (format `PR-XXXX`).
+   counter or QR Ph (only when the shop has set up its QR), and confirms the
+   order. Files upload, and the page shows the order code (format `PR-XXXX`).
+4. **Follow the order.** The confirmation card has a link to the order board.
+   A refresh keeps the order code on screen. When the order is ready, the page
+   shows that it is ready, plays a short sound, and flashes the tab title. If
+   the customer allows notifications, they get one too. Alerts only reach a
+   customer while the site is open in a browser.
 
-Customer uploads do not need a Google or PrintHub account.
+Customers do not need a Google or PrintHub account. While a file is uploading,
+the page warns before a refresh, so the upload is not lost by accident.
+
+## The order board
+
+The board is a public screen for the counter or a phone. It has two columns:
+
+- **Printing:** orders that are being printed.
+- **Ready for pickup:** orders that are done and waiting at the counter.
+
+It shows only the order code and status. Customer names, contact details, and
+file names are never on the board. New orders (not yet printing) and picked-up
+orders are left off. Anyone who sees a code on the board could try to collect
+that order, so staff should still check the order number and payment at the
+counter.
 
 ## How staff use the admin page
 
@@ -66,8 +106,9 @@ Staff sign in with a Firebase account. The admin has three views:
 
 - **Orders:** new orders appear live with a sound alert. Staff can search by
   code or name, filter by status (New, Printing, Done, Picked), open or print a
-  file, mark a payment as paid, change status, or delete an order. Deleting an
-  order also deletes its uploaded files.
+  file, mark a payment as paid, change status, or delete an order. Changing the
+  status to Printing, Done, or Picked updates the board. Deleting an order also
+  deletes its uploaded files and removes it from the board.
 - **QR Code:** a printable customer poster with a QR code that links to the
   customer page.
 - **Settings:** connects the shop's Google Drive account and uploads the QR Ph
@@ -79,7 +120,8 @@ Staff sign in with a Firebase account. The admin has three views:
   Customer files stay available for 10 days. A daily cleanup then deletes them,
   but order records remain until staff delete them.
 - **Firebase Firestore** holds orders and payment settings. Only signed-in staff
-  can read orders.
+  can read orders. The `board` collection holds only an order code and its
+  status, and anyone can read it.
 - **Vercel** serves the pages and runs the small API in `api/`. The API handles
   Drive, payment QR uploads, deletion, and the daily cleanup. Secrets and the
   Firebase web settings live in Vercel environment variables, not in this repo.
@@ -90,17 +132,20 @@ The public privacy notice is at [privacy.html](privacy.html).
 
 | Path | What it does |
 | --- | --- |
-| `index.html` | Customer ordering page |
+| `index.html` | Customer ordering page and order tracking |
+| `board.html` | Public order board (printing and ready for pickup) |
 | `admin.html` | Staff console (orders, QR poster, settings) |
 | `privacy.html` | Privacy notice |
-| `ui.css` | Shared styles for every page |
+| `ui.css` | Shared styles for every page, including phone layout |
 | `config.js` | Loads the Firebase web settings from `/api/public-config` |
 | `pricing.mjs` | Rates and totals |
 | `page-count.mjs` | Local page counting for PDFs and slides |
 | `storage.mjs` | Chunked upload and download through the API |
+| `firestore.rules` | Who can read and write orders and the board |
 | `api/` | Vercel functions: Drive, payment QR, delete, cleanup, public config |
 | `lib/` | Drive and payment helpers used by the API |
 | `tests/` | Automated tests |
+| `docs/screenshots/` | Screenshots shown in this README |
 
 ## Run the checks
 
@@ -118,6 +163,7 @@ download checks, receipt-protected deletion, payment QR safety, and expiry.
 - Rates are in `pricing.mjs`. The rate card shown to customers is in
   `index.html`, so update both.
 - Colours and type are set in the `:root` block at the top of `ui.css`.
+- Access rules are in `firestore.rules`. Publish them after any change.
 - Deployment changes, environment variables, and Google Drive setup are in
   [SETUP.md](SETUP.md).
 

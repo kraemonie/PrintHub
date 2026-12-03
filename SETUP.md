@@ -11,10 +11,11 @@ from the shop Google account. Customer uploads do not require Google sign-in.
 ## Required services
 - Vercel hosts the static pages and Node.js functions in api/. GitHub main
   deployments use vercel.json, including the daily cleanup schedule.
-- Firebase project printhub-portal-app stores orders/settings and provides staff login.
+- Firebase project printhub-portal-app stores orders/settings, provides staff login,
+  and holds the public `board` collection (order code and status only).
   Browser configuration comes from the FIREBASE_* variables; publish firestore.rules when
-  rules change. Only trusted staff should have Firebase accounts: the current
-  rules treat all signed-in project users as admins. Keep public signup disabled.
+  rules change. Only trusted staff should have Firebase accounts: the rules treat every
+  signed-in email account as staff, so keep public signup disabled. Customers do not sign in.
 - Google Drive belongs to gianelynprinting@gmail.com. New uploads use its
   private PrintHub Orders folder and support up to 25 MiB each. A folder
   created before this rename keeps its old name in Drive; the app finds it by ID.
