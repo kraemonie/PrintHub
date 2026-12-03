@@ -35,8 +35,10 @@ service cloud.firestore {
       );
     }
     match /orders/{id} {
-      // Anyone (customers) can create an order, nobody else can read it
-      allow create: if request.resource.data.status == 'New'
+      // Customers create orders under their own anonymous sign-in
+      allow create: if request.auth != null
+                    && request.resource.data.ownerUid == request.auth.uid
+                    && request.resource.data.status == 'New'
                     && request.resource.data.paymentStatus == 'Pending'
                     && request.resource.data.paymentMethod in ['Cash', 'QR Ph']
                     && request.resource.data.name is string
@@ -64,8 +66,10 @@ service cloud.firestore {
                     && isDriveFile(request.resource.data.files, 17)
                     && isDriveFile(request.resource.data.files, 18)
                     && isDriveFile(request.resource.data.files, 19);
-      // All accounts signed in through this Firebase project can manage orders
-      allow read, update, delete: if request.auth != null;
+      // A customer can read only the order they created, and cannot change it
+      allow read: if request.auth != null && resource.data.ownerUid == request.auth.uid;
+      // Staff (email/password accounts) can read, update and delete orders
+      allow read, update, delete: if request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous';
     }
   }
 }

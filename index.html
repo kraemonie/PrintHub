@@ -22,7 +22,9 @@
 
 <div id="done" class="hide card" style="text-align:center"><h2> Order sent!</h2><p>Your order number:</p><div class="code" id="oc"></div>
 <p>Show this number at the counter.<br>We will confirm the price before printing.</p>
-<button class="btn" style="margin-top:16px" onclick="location.reload()">Send another order</button></div>
+<p class="s" id="track" role="status" aria-live="polite">Checking your order…</p>
+<button class="btn sec" id="notifyBtn" style="margin-top:8px">Notify me when it is ready</button>
+<button class="btn" style="margin-top:16px" onclick="localStorage.removeItem('printhub-order');location.reload()">Send another order</button></div>
 </div>
 
 <script type="module">
@@ -31,8 +33,11 @@ import {unitRate,selectedPageCount,filePrice} from './pricing.mjs';
 import {detectPageCount} from './page-count.mjs';
 import {storageStatus,uploadFile} from './storage.mjs';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import {getFirestore,doc,setDoc,serverTimestamp,getDoc} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-const db=getFirestore(initializeApp(CFG.firebase));
+import {getAuth,signInAnonymously} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import {getFirestore,doc,setDoc,serverTimestamp,getDoc,onSnapshot} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+const app=initializeApp(CFG.firebase),db=getFirestore(app),auth=getAuth(app);
+// Customers sign in anonymously so they can read only the order they created.
+const signedIn=signInAnonymously(auth).catch(e=>{console.warn('Anonymous sign-in failed',e.code);return null});
 const $=id=>document.getElementById(id);
 $('shop').textContent=CFG.shopName;document.title=CFG.shopName+' | Customer printing';
 let step=1,items=[];
@@ -113,6 +118,7 @@ async function send(){
   try{total()}catch(e){return err(e.message)}
   if(items.some(x=>!validFile(x.f)))return err('Remove unsupported or oversized files before sending.');
   const btn=$('next');btn.disabled=true;const files=[];
+  addEventListener('beforeunload',leaveWarn);
   try{
     for(let i=0;i<items.length;i++){
       btn.textContent=`Sending file ${i+1} of ${items.length}…`;
@@ -121,9 +127,52 @@ async function send(){
       files.push({name:x.f.name,...x.uploaded,color:x.coverage.includes('color')?'Colored':'Black & White',coverage:x.coverage,pageCount:Number(x.pageCount),printedPageCount:selectedPageCount(x),lineTotal:filePrice(x),unitPrice:rate(x),size:x.size,paper:x.paper,sides:x.sides,copies:x.copies,pages:x.pages||'All',note:x.note});
     }
     const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='PR-';for(let i=0;i<4;i++)c+=A[Math.floor(Math.random()*A.length)];
-    await setDoc(doc(db,'orders',c),{code:c,name:'',contact:'',status:'New',confirmed:true,total:total(),paymentMethod:document.querySelector('input[name=paymentMethod]:checked').value,paymentStatus:'Pending',createdAt:serverTimestamp(),files});
-    ['s3','nav','prog','msg'].forEach(i=>$(i).classList.add('hide'));$('oc').textContent=c;$('done').classList.remove('hide');scrollTo(0,0);
-  }catch(e){btn.disabled=false;btn.textContent='Send order';$('msg').textContent='Could not send. '+(e.message||'Check your internet and try again.')}
+    await signedIn;
+    await setDoc(doc(db,'orders',c),{code:c,ownerUid:auth.currentUser?.uid||'',name:'',contact:'',status:'New',confirmed:true,total:total(),paymentMethod:document.querySelector('input[name=paymentMethod]:checked').value,paymentStatus:'Pending',createdAt:serverTimestamp(),files});
+    removeEventListener('beforeunload',leaveWarn);
+    localStorage.setItem(KEY,c);showDone(c);
+  }catch(e){removeEventListener('beforeunload',leaveWarn);btn.disabled=false;btn.textContent='Send order';$('msg').textContent='Could not send. '+(e.message||'Check your internet and try again.')}
 }
+// Order tracking. A refresh restores the order from localStorage and keeps watching it.
+const KEY='printhub-order',NOTIFIED='printhub-order-notified';
+const STATUS_TEXT={New:'Received. We will start printing soon.',Printing:'Printing now.',Done:'Your order is ready. Come to the counter to pick it up.',Picked:'Picked up. Thank you for printing with us!'};
+const leaveWarn=e=>{e.preventDefault();e.returnValue=''};
+const originalTitle=document.title;
+let unwatch=null,lastStatus=null,flashTimer=null;
+function showDone(c){
+  ['s1','s2','s3','nav','prog','msg'].forEach(i=>$(i).classList.add('hide'));
+  $('oc').textContent=c;$('done').classList.remove('hide');scrollTo(0,0);
+  watch(c);
+}
+function watch(c){
+  if(unwatch)unwatch();
+  signedIn.then(()=>{
+    unwatch=onSnapshot(doc(db,'orders',c),snap=>{
+      if(!snap.exists()){$('track').textContent='We cannot find this order. Show the order number at the counter.';return}
+      const s=snap.data().status;
+      if(s===lastStatus)return;
+      lastStatus=s;
+      $('track').textContent=STATUS_TEXT[s]||'Status: '+s;
+      if(s==='Done'&&localStorage.getItem(NOTIFIED)!==c){localStorage.setItem(NOTIFIED,c);readyAlert(c)}
+    },()=>{$('track').textContent='We cannot update this order right now. Reload the page to retry.'});
+  });
+}
+function readyAlert(c){
+  beep();
+  if(document.hidden||!document.hasFocus())flashTitle();
+  if('Notification' in window&&Notification.permission==='granted'){try{new Notification('Your PrintHub order is ready',{body:'Order '+c+' can be picked up at the counter.',tag:c})}catch(e){}}
+}
+function flashTitle(){
+  let on=false;clearInterval(flashTimer);
+  flashTimer=setInterval(()=>{document.title=(on=!on)?'Your order is ready!':originalTitle},1000);
+  const stop=()=>{if(!document.hidden){clearInterval(flashTimer);document.title=originalTitle;removeEventListener('visibilitychange',stop);removeEventListener('focus',stop)}};
+  addEventListener('visibilitychange',stop);addEventListener('focus',stop);
+}
+function beep(){try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.value=.12;o.start();o.stop(a.currentTime+.25)}catch(e){}}
+if(!('Notification' in window))$('notifyBtn').classList.add('hide');
+else if(Notification.permission==='granted'){$('notifyBtn').textContent='Notifications are on.';$('notifyBtn').disabled=true}
+else $('notifyBtn').onclick=async()=>{const p=await Notification.requestPermission();$('notifyBtn').textContent=p==='granted'?'Notifications are on.':'Notifications are off. The page will still show when ready.';$('notifyBtn').disabled=true};
 show();
+const saved=localStorage.getItem(KEY);
+if(saved)showDone(saved);
 </script></body></html>
