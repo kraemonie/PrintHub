@@ -40,6 +40,14 @@ service cloud.firestore {
         && rateOk(request.resource.data.rates['Full color']);
       allow delete: if request.auth != null;
     }
+    match /settings/theme {
+      // Public colour theme for customer pages and the board. Only signed-in staff can change it.
+      allow get: if true;
+      allow create, update: if request.auth != null
+        && request.resource.data.keys().hasOnly(['name'])
+        && request.resource.data.name in ['green', 'ocean', 'terracotta', 'slate', 'red', 'pink', 'yellow', 'white'];
+      allow delete: if request.auth != null;
+    }
     function isDriveFile(files, index) {
       return files.size() <= index || (
         files[index] is map

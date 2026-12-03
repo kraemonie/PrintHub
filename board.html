@@ -2,6 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Order board | PrintHub</title><link rel="icon" type="image/svg+xml" href="./favicon.svg">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('printhub-theme')||''}catch(e){}</script>
 <link rel="stylesheet" href="./ui.css">
 <style>
   /* Pickup board: printing tickets are outlined; ready tickets are solid with torn notches. */
@@ -37,9 +38,11 @@
 </div>
 <script type="module">
 import {CFG} from './config.js';
+import {applyTheme,THEMES} from './theme.mjs';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import {getFirestore,collection,query,where,onSnapshot} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import {getFirestore,collection,query,where,onSnapshot,doc,getDoc} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 const db=getFirestore(initializeApp(CFG.firebase));
+getDoc(doc(db,'settings','theme')).then(s=>{const n=s.data()?.name;if(Object.hasOwn(THEMES,n))applyTheme(n)}).catch(()=>{});
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 $('shop').textContent=CFG.shopName;document.title=CFG.shopName+' | Order board';

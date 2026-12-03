@@ -1,6 +1,7 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>PrintHub | Send files for printing</title><link rel="icon" type="image/svg+xml" href="./favicon.svg">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('printhub-theme')||''}catch(e){}</script>
 <link rel="stylesheet" href="./ui.css"></head><body class="customer"><div class="wrap">
 <div class="hd"><div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M7 8V3h10v5M7 17H4V9h16v8h-3M7 14h10v7H7z"/><path d="M16 11h1"/></svg></div><div><h1 id="shop">Send Files</h1><p class="s" style="margin:0">Send your files for printing</p></div></div>
 <div id="prog"><div class="step-labels"><span>Files</span><span>Settings</span><span>Payment</span></div><div class="dots"><div class="dot on" id="d1"></div><div class="dot" id="d2"></div><div class="dot" id="d3"></div></div><p class="s" id="stepTxt"></p></div>
@@ -31,6 +32,7 @@
 <script type="module">
 import {CFG} from './config.js';
 import {unitRate,selectedPageCount,filePrice,setRates,validRates,DEFAULT_RATES} from './pricing.mjs';
+import {applyTheme,THEMES} from './theme.mjs';
 import {detectPageCount} from './page-count.mjs';
 import {storageStatus,uploadFile} from './storage.mjs';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
@@ -47,6 +49,7 @@ const setQrAvailable=(available,note)=>{const qr=document.querySelector('input[v
 const showRates=r=>{const g=r['With graphics'],m=r['Minimal color'],fc=r['Full color'],t=r['Text only'];$('rateBlack').innerHTML='Black &amp; white: Text only ₱'+t[0]+' · With graphics ₱'+g[0]+'–'+g[1]+' (₱'+g[0]+' short/A4; ₱'+g[1]+' long)';$('rateColor').textContent='Colored: Minimal color ₱'+m[0]+' · Full color ₱'+fc[0]};
 showRates(DEFAULT_RATES);
 getDoc(doc(db,'settings','prices')).then(s=>{const r=s.data()?.rates;if(validRates(r)){setRates(r);showRates(r);if(step==2)drawSettings();if(step==3)drawSum();updateEstimate()}}).catch(()=>{});
+getDoc(doc(db,'settings','theme')).then(s=>{const n=s.data()?.name;if(Object.hasOwn(THEMES,n))applyTheme(n)}).catch(()=>{});
 getDoc(doc(db,'settings','payment')).then(s=>{paymentSettings=s.data()||{};if(paymentSettings.qrUrl){$('payimg').src=paymentSettings.qrUrl;setQrAvailable(true)}else setQrAvailable(false,'Not available yet. Pay cash at the counter.')}).catch(()=>setQrAvailable(false,'Not available right now. Pay cash at the counter.'));
 document.querySelectorAll('input[name=paymentMethod]').forEach(input=>input.onchange=()=>$('payqr').classList.toggle('hide',input.value!='QR Ph'));
 const rate=unitRate;
