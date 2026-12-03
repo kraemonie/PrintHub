@@ -10,7 +10,7 @@
 <button class="pick" onclick="fi.click()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 16v5h16v-5"/></svg><strong>Choose your files</strong><small id="fileHint">PDF, Word, PowerPoint, Excel, text or images · checking file limit…</small></button>
 <div id="fl"></div><p id="retentionNote" class="s hide">Drive files are available for 10 days after upload, then automatically deleted. Please keep your original copy.</p><p class="s">Read how we handle your files in our <a href="./privacy.html">privacy notice</a>.</p></div>
 
-<div id="s2" class="hide"><h2> Print settings</h2><div class="card"><b>Rates per printed page</b><p>Black &amp; white: Text only ₱5 · With graphics ₱10–15 (₱10 short/A4; ₱15 long)</p><p>Colored: Minimal color ₱10 · Full color ₱25</p></div><div id="settings"></div><div class="card" id="estimate" role="status" aria-live="polite"></div></div>
+<div id="s2" class="hide"><h2> Print settings</h2><div class="card"><b>Rates per printed page</b><p id="rateBlack"></p><p id="rateColor"></p></div><div id="settings"></div><div class="card" id="estimate" role="status" aria-live="polite"></div></div>
 
 <div id="s3" class="hide"><h2> Check and send</h2><div id="sum"></div><div class="card"><fieldset class="payment-options"><legend>How would you like to pay?</legend><div class="payment-choices"><label class="payment-choice"><input type="radio" name="paymentMethod" value="Cash" checked><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M5 9h1m12 6h1"/></svg><span><strong>Cash at counter</strong><small>Pay when you visit the shop</small></span></label><label class="payment-choice"><input type="radio" name="paymentMethod" value="QR Ph" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM15 15h3v3h3v3h-6zM21 12v3M12 3v9H3M12 15v6"/></svg><span><strong>QR Ph</strong><small id="qrNote">Checking if QR Ph is available…</small></span></label></div></fieldset><div id="payqr" class="hide"><p>Scan the shop QR and enter the total shown. Staff will confirm payment.</p><img id="payimg" alt="Shop QR Ph" style="max-width:100%"><p id="payhelp"></p></div></div>
 <label style="display:flex;gap:12px;align-items:flex-start;margin-top:16px">
@@ -30,7 +30,7 @@
 
 <script type="module">
 import {CFG} from './config.js';
-import {unitRate,selectedPageCount,filePrice} from './pricing.mjs';
+import {unitRate,selectedPageCount,filePrice,setRates,validRates,DEFAULT_RATES} from './pricing.mjs';
 import {detectPageCount} from './page-count.mjs';
 import {storageStatus,uploadFile} from './storage.mjs';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
@@ -44,6 +44,9 @@ const readyStorage=storageStatus().then(value=>{storage=value;$('fileHint').text
 let paymentSettings={};
 // QR Ph is offered only when the shop has uploaded its QR image.
 const setQrAvailable=(available,note)=>{const qr=document.querySelector('input[value="QR Ph"]');qr.disabled=!available;$('qrNote').textContent=available?'Scan with your banking or e-wallet app':note;if(!available&&qr.checked){document.querySelector('input[value="Cash"]').checked=true;$('payqr').classList.add('hide')}};
+const showRates=r=>{const g=r['With graphics'],m=r['Minimal color'],fc=r['Full color'],t=r['Text only'];$('rateBlack').innerHTML='Black &amp; white: Text only ₱'+t[0]+' · With graphics ₱'+g[0]+'–'+g[1]+' (₱'+g[0]+' short/A4; ₱'+g[1]+' long)';$('rateColor').textContent='Colored: Minimal color ₱'+m[0]+' · Full color ₱'+fc[0]};
+showRates(DEFAULT_RATES);
+getDoc(doc(db,'settings','prices')).then(s=>{const r=s.data()?.rates;if(validRates(r)){setRates(r);showRates(r);if(step==2)drawSettings();if(step==3)drawSum();updateEstimate()}}).catch(()=>{});
 getDoc(doc(db,'settings','payment')).then(s=>{paymentSettings=s.data()||{};if(paymentSettings.qrUrl){$('payimg').src=paymentSettings.qrUrl;setQrAvailable(true)}else setQrAvailable(false,'Not available yet. Pay cash at the counter.')}).catch(()=>setQrAvailable(false,'Not available right now. Pay cash at the counter.'));
 document.querySelectorAll('input[name=paymentMethod]').forEach(input=>input.onchange=()=>$('payqr').classList.toggle('hide',input.value!='QR Ph'));
 const rate=unitRate;

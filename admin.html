@@ -10,7 +10,7 @@
 
 <div id="app" class="hide">
 <aside><h2 id="sn"> Shop</h2>
-<button class="nv on" id="nO"> Orders</button><button class="nv" id="nQ"> QR Code</button><button class="nv" id="nS"> Settings</button><button class="nv" id="out">↩ Log out</button></aside>
+<button class="nv on" id="nO"> Orders</button><button class="nv" id="nQ"> QR Code</button><button class="nv" id="nP"> Prices</button><button class="nv" id="nS"> Settings</button><button class="nv" id="out">↩ Log out</button></aside>
 <main>
 <div id="vOrd"><header class="page-heading"><h1>Orders</h1><p class="s" id="account"></p><p class="s">Manage printing and confirm payments in one place.</p></header><div class="stats" id="stats"></div>
 <div class="bar"><input aria-label="Search orders" id="q" placeholder=" Search order code or name"><div id="chips" style="display:flex;gap:8px;flex-wrap:wrap"></div></div>
@@ -21,12 +21,15 @@
 <div id="qr" style="display:inline-block;padding:12px"></div><p id="qurl" style="word-break:break-all;color:#555;font-size:15px"></p></div>
 <div class="noprint" style="max-width:520px;margin:18px auto"><label for="uin">Customer page link</label><input id="uin">
 <button class="btn" style="width:100%;margin-top:14px" onclick="print()"> Print this poster</button></div></div>
+<div id="vPrices" class="hide"><header class="page-heading"><h1>Prices</h1><p class="s">Rates per printed page. Changes apply to orders placed after you save.</p></header>
+<section class="card payment-settings noprint"><div id="rateRows"></div><button class="btn" id="saveRates" style="margin-top:16px">Save prices</button><p id="ratesMessage" role="status"></p></section></div>
 <div id="vSettings" class="hide"><header class="page-heading"><h1>Settings</h1><p class="s">Manage file storage and your shop payment QR.</p></header>
 <section class="card payment-settings noprint"><h2>Google Drive</h2><p id="driveStatus" role="status">Checking storage connection…</p><button class="btn" id="connectDrive" disabled>Connect Google Drive</button><p class="s">Connect the shop account to accept files up to 25 MB. Drive files expire after 10 days and are removed by daily cleanup; order records stay in Orders.</p></section>
 <section class="card payment-settings noprint"><h2>Shop payment QR</h2><p class="s">Drop your QR Ph image here or choose it from your device. Customers will see the saved QR at checkout.</p><input id="paymentQr" type="file" accept="image/png,image/jpeg,image/webp" class="hide"><button type="button" class="pick" id="qrDrop"><strong>Drop your QR image here</strong><small>or tap to choose · PNG, JPG or WebP · up to 5 MB</small></button><img id="qrPreview" class="hide" alt="Shop QR Ph preview" style="display:block;width:260px;max-width:100%;margin:16px auto"><p id="qrFileName" class="s"></p><button class="btn" id="savePayment" disabled>Save payment QR</button><p id="paymentMessage" role="status"></p></section></div></main></div>
 
 <script type="module">
 import {readFile as readStoredFile} from './storage.mjs';
+import {DEFAULT_RATES,COVERAGES,validRates} from './pricing.mjs';
 import {CFG} from './config.js';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
@@ -118,8 +121,19 @@ $('savePayment').onclick=async()=>{
 };
 window.markPayment=async(c)=>{try{await updateDoc(doc(db,'orders',c),{paymentStatus:'Paid'});}catch(e){alert('Could not mark payment paid. Please retry.')}};
 function beep(){try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.value=.12;o.start();o.stop(a.currentTime+.25)}catch(e){}}
-function view(v){$('vOrd').classList.toggle('hide',v!='o');$('vQr').classList.toggle('hide',v!='q');$('vSettings').classList.toggle('hide',v!='s');$('nO').classList.toggle('on',v=='o');$('nQ').classList.toggle('on',v=='q');$('nS').classList.toggle('on',v=='s')}
-$('nO').onclick=()=>view('o');$('nQ').onclick=()=>view('q');$('nS').onclick=()=>view('s');$('q').oninput=()=>draw();
+const rateRows=$('rateRows');
+rateRows.innerHTML=COVERAGES.map((c,i)=>`<div class="rate-row"><b>${esc(c)}</b><label>Short / A4 paper <input type="number" min="1" max="1000" step="1" id="rate-${i}-0"></label><label>Long paper <input type="number" min="1" max="1000" step="1" id="rate-${i}-1"></label></div>`).join('');
+const fillRates=r=>COVERAGES.forEach((c,i)=>{$('rate-'+i+'-0').value=r[c][0];$('rate-'+i+'-1').value=r[c][1]});
+fillRates(DEFAULT_RATES);
+getDoc(doc(db,'settings','prices')).then(s=>{const r=s.data()?.rates;if(validRates(r))fillRates(r)}).catch(()=>{});
+$('saveRates').onclick=async()=>{
+ const r={};COVERAGES.forEach((c,i)=>r[c]=[Number($('rate-'+i+'-0').value),Number($('rate-'+i+'-1').value)]);
+ if(!validRates(r)){$('ratesMessage').textContent='Each rate must be a whole number from 1 to 1,000.';return}
+ try{await setDoc(doc(db,'settings','prices'),{rates:r});$('ratesMessage').textContent='Prices saved. New orders use these rates.'}
+ catch(e){$('ratesMessage').textContent='Could not save prices. Check your connection and try again.'}
+};
+function view(v){$('vOrd').classList.toggle('hide',v!='o');$('vPrices').classList.toggle('hide',v!='p');$('nP').classList.toggle('on',v=='p');$('vQr').classList.toggle('hide',v!='q');$('vSettings').classList.toggle('hide',v!='s');$('nO').classList.toggle('on',v=='o');$('nQ').classList.toggle('on',v=='q');$('nS').classList.toggle('on',v=='s')}
+$('nO').onclick=()=>view('o');$('nP').onclick=()=>view('p');$('nQ').onclick=()=>view('q');$('nS').onclick=()=>view('s');$('q').oninput=()=>draw();
 if(driveResult.has('drive'))view('s');
 
 function draw(){

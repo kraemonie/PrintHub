@@ -22,6 +22,24 @@ service cloud.firestore {
         && request.resource.data.qrFile.receipt.size() <= 12000;
       allow delete: if request.auth != null;
     }
+    function rateOk(r) {
+      return r is list && r.size() == 2
+        && r[0] is int && r[0] >= 1 && r[0] <= 1000
+        && r[1] is int && r[1] >= 1 && r[1] <= 1000;
+    }
+    match /settings/prices {
+      // Public rates shown on the customer page. Only signed-in staff can change them.
+      allow get: if true;
+      allow create, update: if request.auth != null
+        && request.resource.data.keys().hasOnly(['rates'])
+        && request.resource.data.rates is map
+        && request.resource.data.rates.keys().hasOnly(['Text only', 'With graphics', 'Minimal color', 'Full color'])
+        && rateOk(request.resource.data.rates['Text only'])
+        && rateOk(request.resource.data.rates['With graphics'])
+        && rateOk(request.resource.data.rates['Minimal color'])
+        && rateOk(request.resource.data.rates['Full color']);
+      allow delete: if request.auth != null;
+    }
     function isDriveFile(files, index) {
       return files.size() <= index || (
         files[index] is map
