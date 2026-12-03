@@ -43,7 +43,11 @@ print shop's ordering online, so customers can order without a visit or a call.
 
 ![Order board on a desktop](docs/screenshots/board-desktop.png)
 
-The screenshots show the empty state, before any order is printing.
+**Staff Orders page (demo orders with made-up names and files)**
+
+![Admin Orders page with demo orders](docs/screenshots/admin-orders.png)
+
+The board screenshots show the empty state, before any order is printing.
 
 ## User guide
 
