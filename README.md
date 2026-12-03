@@ -7,6 +7,8 @@ page, print the customer QR poster, and set up storage and the payment QR.
 
 **Live link:** https://printhub-portal.vercel.app/
 
+**Admin link (staff sign-in):** https://printhub-portal.vercel.app/admin.html
+
 ## Problem
 
 Print shops often take orders by chat, email, or at the counter. Files get lost,
