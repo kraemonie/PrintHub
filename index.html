@@ -139,7 +139,7 @@ const STATUS_TEXT={New:'Received. We will start printing soon.',Printing:'Printi
 const leaveWarn=e=>{e.preventDefault();e.returnValue=''};
 const originalTitle=document.title;
 let unwatch=null,lastStatus=null,flashTimer=null;
-function sentPopup(c){const o=document.createElement('div');o.className='overlay';o.innerHTML='<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="sentTitle"><h2 id="sentTitle">Order sent!</h2><p>Your order number is</p><div class="code">'+esc(c)+'</div><button class="btn" id="sentOk">OK</button></div>';document.body.appendChild(o);$('sentOk').onclick=()=>{o.remove();showDone(c)}}
+function sentPopup(c){showDone(c);const o=document.createElement('div');o.className='overlay';o.innerHTML='<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="sentTitle"><h2 id="sentTitle">Order sent!</h2><p>Your order number is</p><div class="code">'+esc(c)+'</div><button class="btn" id="sentOk">OK</button></div>';document.body.appendChild(o);$('sentOk').onclick=()=>o.remove()}
 function showDone(c){
   ['s1','s2','s3','nav','prog','msg'].forEach(i=>$(i).classList.add('hide'));
   $('oc').textContent=c;$('done').classList.remove('hide');scrollTo(0,0);
