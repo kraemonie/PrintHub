@@ -43,15 +43,19 @@ export async function readFile(file,code,index,token){
  if(file.storage!=='drive')throw Error('This file is not stored in the shop Google Drive.');
  if(!token)throw Error('Please sign in again.');
  if(!Number.isSafeInteger(file.byteSize)||file.byteSize<1||file.byteSize>DRIVE_LIMIT)throw Error('Invalid file size.');
- const parts=[];
- for(let start=0;start<file.byteSize;start+=CHUNK_BYTES){
+ // Fetch pieces in parallel (4 at a time) so a 25 MB file is not one slow round trip after another.
+ const starts=[];for(let start=0;start<file.byteSize;start+=CHUNK_BYTES)starts.push(start);
+ const parts=new Array(starts.length);let next=0;
+ const fetchPart=async start=>{
   const params=new URLSearchParams({code,index:String(index),start:String(start)});
   const response=await fetch('/api/drive-file?'+params,{headers:{Authorization:'Bearer '+token},cache:'no-store'});
   if(!response.ok){await json(response);throw Error('Could not read the file.')}
   const part=await response.arrayBuffer();
   if(part.byteLength!==Math.min(CHUNK_BYTES,file.byteSize-start))throw Error('Incomplete file download. Please retry.');
-  parts.push(part);
- }
+  return part;
+ };
+ const worker=async()=>{while(next<starts.length){const i=next++;parts[i]=await fetchPart(starts[i])}};
+ await Promise.all(Array.from({length:Math.min(4,starts.length)},worker));
  // Only render known inert print formats; office formats download as binary.
  return new Blob(parts,{type:printMime(file)});
 }
