@@ -67,8 +67,8 @@ The board screenshots show the empty state, before any order is printing.
 - **Staff:** sign in on the [admin page](https://printhub-portal.vercel.app/admin.html),
   check new orders, open or print each file, mark payments, and update status.
   Setting an order to **Printing** or **Done** also updates the public board.
-  The QR Code view prints the customer poster. Settings connects Google Drive
-  and uploads the payment QR.
+  The QR Code view prints the customer poster. Prices sets the rates. Settings
+  connects Google Drive and uploads the payment QR.
 
 ## Links
 
@@ -91,7 +91,8 @@ The board screenshots show the empty state, before any order is printing.
    copies and optional page ranges. The page shows a running estimate in pesos.
 3. **Check and send.** The customer reviews the totals, chooses cash at the
    counter or QR Ph (only when the shop has set up its QR), and confirms the
-   order. Files upload, and the page shows the order code (format `PR-XXXX`).
+   order. Files upload. A pop-up then shows "Order sent!" with the order code
+   (format `PR-XXXX`). Pressing OK closes the pop-up and shows the order screen.
 4. **Follow the order.** The confirmation card has a link to the order board.
    A refresh keeps the order code on screen. When the order is ready, the page
    shows that it is ready, plays a short sound, and flashes the tab title. If
@@ -125,12 +126,15 @@ Staff sign in with a Firebase account. The admin has three views:
   deletes its uploaded files and removes it from the board.
 - **QR Code:** a printable customer poster with a QR code that links to the
   customer page.
-- **Settings:** connects the shop's Google Drive account and uploads the QR Ph
-  image customers see at checkout.
+- **Prices:** sets the rate per printed page for each print type, for short and
+  long paper. Pressing Save opens a "Save changes?" box that lists each change.
+  Nothing is saved until staff press Confirm. New orders use the new rates.
+- **Settings:** connects a Google Drive account for file storage (any Google
+  account can be connected) and uploads the QR Ph image customers see at checkout.
 
 ## What is stored, and where
 
-- **Google Drive** (the shop account) holds customer files and the payment QR.
+- **Google Drive** (the account connected in Settings) holds customer files and the payment QR.
   Customer files stay available for 10 days. A daily cleanup then deletes them,
   but order records remain until staff delete them.
 - **Firebase Firestore** holds orders and payment settings. Only signed-in staff
