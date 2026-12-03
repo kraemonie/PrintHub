@@ -11,7 +11,7 @@ from the shop Google account. Customer uploads do not require Google sign-in.
 ## Required services
 - Vercel hosts the static pages and Node.js functions in api/. GitHub main
   deployments use vercel.json, including the daily cleanup schedule.
-- Firebase project print-cirio stores orders/settings and provides staff login.
+- Firebase project printhub-portal-app stores orders/settings and provides staff login.
   Browser configuration comes from the FIREBASE_* variables; publish firestore.rules when
   rules change. Only trusted staff should have Firebase accounts: the current
   rules treat all signed-in project users as admins. Keep public signup disabled.
