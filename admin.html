@@ -30,7 +30,7 @@ import {readFile as readStoredFile} from './storage.mjs';
 import {CFG} from './config.js';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import {getFirestore,collection,query,orderBy,onSnapshot,doc,updateDoc,getDoc} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import {getFirestore,collection,query,orderBy,onSnapshot,doc,updateDoc,getDoc,setDoc,deleteDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 const app=initializeApp(CFG.firebase),auth=getAuth(app),db=getFirestore(app);
 const $=id=>document.getElementById(id);
 $('ln').textContent=CFG.shopName+' – Admin';$('sn').textContent=' '+CFG.shopName;$('pt').textContent=CFG.shopName;document.title='Admin workspace | '+CFG.shopName;
@@ -173,7 +173,9 @@ window.pr=async(c,i)=>{
     fr.src=u;document.body.appendChild(fr);
   }catch(e){alert('Could not prepare the file for printing. '+(e.message||'Please try Open instead.'))}
 };
-window.us=(c,s)=>updateDoc(doc(db,'orders',c),{status:s});
+// The public board shows only code and status; New orders stay off it.
+const syncBoard=(c,s)=>s==='New'?deleteDoc(doc(db,'board',c)):setDoc(doc(db,'board',c),{code:c,status:s,updatedAt:serverTimestamp()});
+window.us=async(c,s)=>{await updateDoc(doc(db,'orders',c),{status:s});await syncBoard(c,s).catch(()=>alert('Order updated, but the public board could not be updated. Set the status again.'))};
 const deletingOrders=new Set();
 window.del=async c=>{
  if(deletingOrders.has(c)||!confirm('Permanently delete order '+c+' and its uploaded files?'))return;
@@ -184,6 +186,7 @@ window.del=async c=>{
  const response=await fetch('/api/delete-order',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({code:c})});
  let result;try{result=await response.json()}catch{throw Error('File cleanup is unavailable. The order was kept. Please retry after deployment.')}
  if(!response.ok)throw Error(result.error||'Could not delete the order. Please retry.');
+ await deleteDoc(doc(db,'board',c)).catch(()=>{});
  }catch(e){alert(e.message)}finally{deletingOrders.delete(c)}
 };
 function setQr(){const u=location.href.replace(/admin(\.html)?(\?.*|#.*)?$/,'');$('uin').value=u;qr();$('uin').oninput=qr}
