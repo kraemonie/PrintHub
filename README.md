@@ -25,6 +25,16 @@ and gives staff one queue with the totals already worked out.
 to information and communications technology). PrintHub brings a neighbourhood
 print shop's ordering online, so customers can order without a visit or a call.
 
+## Launch video
+
+A 21-second video of the whole flow: upload, settings, the order code, and the
+order board moving from Printing to Ready. Click the picture to watch it. All
+order codes and file names in the video are sample data.
+
+[![PrintHub launch video](docs/brag.jpg)](docs/brag.mp4)
+
+Video file: [docs/brag.mp4](docs/brag.mp4)
+
 ## Screenshots
 
 **Customer page (phone)**
