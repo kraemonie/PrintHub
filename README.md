@@ -37,17 +37,17 @@ Sound and full quality: [docs/brag.mp4](docs/brag.mp4)
 
 ## Screenshots
 
-**Customer page (phone)**
+<p align="center">
+  <img src="docs/screenshots/customer-mobile.png" alt="Customer ordering page on a phone" width="300">
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/board-mobile.png" alt="Order board on a phone" width="300">
+</p>
 
-![Customer ordering page on a phone](docs/screenshots/customer-mobile.png)
+<p align="center"><em>Customer page and order board on a phone</em></p>
 
 **Customer page (desktop)**
 
 ![Customer ordering page on a desktop](docs/screenshots/customer-desktop.png)
-
-**Order board (phone)**
-
-![Order board on a phone](docs/screenshots/board-mobile.png)
 
 **Order board (desktop)**
 
@@ -77,7 +77,7 @@ The board screenshots show the empty state, before any order is printing.
 - Admin page: https://printhub-portal.vercel.app/admin.html
 - Privacy notice: https://printhub-portal.vercel.app/privacy.html
 - Deployment and operations: [SETUP.md](SETUP.md)
-- Source code: this repository
+- Source code: https://github.com/kraemonie/PrintHub
 
 ## How the customer order works
 
