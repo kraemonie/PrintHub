@@ -1,0 +1,191 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>PrintHub | Admin workspace</title><link rel="icon" type="image/svg+xml" href="./favicon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<link rel="stylesheet" href="./ui.css"></head><body class="admin">
+
+<div id="login" class="hide"><h2 id="ln" style="margin-top:0">Admin</h2>
+<label for="em">Email</label><input id="em" type="email"><label for="pw">Password</label><input id="pw" type="password">
+<div id="lerr"></div><button class="btn" style="width:100%;margin-top:18px" id="lb">Log in</button></div>
+
+<div id="app" class="hide">
+<aside><h2 id="sn"> Shop</h2>
+<button class="nv on" id="nO"> Orders</button><button class="nv" id="nQ"> QR Code</button><button class="nv" id="nS"> Settings</button><button class="nv" id="out">↩ Log out</button></aside>
+<main>
+<div id="vOrd"><header class="page-heading"><h1>Orders</h1><p class="s" id="account"></p><p class="s">Manage printing and confirm payments in one place.</p></header><div class="stats" id="stats"></div>
+<div class="bar"><input aria-label="Search orders" id="q" placeholder=" Search order code or name"><div id="chips" style="display:flex;gap:8px;flex-wrap:wrap"></div></div>
+<div class="grid" id="list"></div></div>
+
+<div id="vQr" class="hide"><div class="poster">
+<h1 style="font-size:40px;margin:0 0 6px" id="pt"></h1><p style="font-size:24px;margin:0 0 14px">Scan with your phone camera to send your files</p>
+<div id="qr" style="display:inline-block;padding:12px"></div><p id="qurl" style="word-break:break-all;color:#555;font-size:15px"></p></div>
+<div class="noprint" style="max-width:520px;margin:18px auto"><label for="uin">Customer page link</label><input id="uin">
+<button class="btn" style="width:100%;margin-top:14px" onclick="print()"> Print this poster</button></div></div>
+<div id="vSettings" class="hide"><header class="page-heading"><h1>Settings</h1><p class="s">Manage file storage and your shop payment QR.</p></header>
+<section class="card payment-settings noprint"><h2>Google Drive</h2><p id="driveStatus" role="status">Checking storage connection…</p><button class="btn" id="connectDrive" disabled>Connect Google Drive</button><p class="s">Connect the shop account to accept files up to 25 MB. Drive files expire after 10 days and are removed by daily cleanup; order records stay in Orders.</p></section>
+<section class="card payment-settings noprint"><h2>Shop payment QR</h2><p class="s">Drop your QR Ph image here or choose it from your device. Customers will see the saved QR at checkout.</p><input id="paymentQr" type="file" accept="image/png,image/jpeg,image/webp" class="hide"><button type="button" class="pick" id="qrDrop"><strong>Drop your QR image here</strong><small>or tap to choose · PNG, JPG or WebP · up to 5 MB</small></button><img id="qrPreview" class="hide" alt="Shop QR Ph preview" style="display:block;width:260px;max-width:100%;margin:16px auto"><p id="qrFileName" class="s"></p><button class="btn" id="savePayment" disabled>Save payment QR</button><p id="paymentMessage" role="status"></p></section></div></main></div>
+
+<script type="module">
+import {readFile as readStoredFile} from './storage.mjs';
+import {CFG} from './config.js';
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import {getFirestore,collection,query,orderBy,onSnapshot,doc,updateDoc,getDoc} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+const app=initializeApp(CFG.firebase),auth=getAuth(app),db=getFirestore(app);
+const $=id=>document.getElementById(id);
+$('ln').textContent=CFG.shopName+' – Admin';$('sn').textContent=' '+CFG.shopName;$('pt').textContent=CFG.shopName;document.title='Admin workspace | '+CFG.shopName;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ST=['New','Printing','Done','Picked'];let all=[],flt='New',known=null,fresh=new Set(),unsub;
+
+$('lb').onclick=()=>signInWithEmailAndPassword(auth,$('em').value,$('pw').value).catch(()=>$('lerr').innerHTML='<div class="err">Wrong email or password.</div>');
+$('out').onclick=()=>signOut(auth);
+async function checkDrive(){
+ try{
+  const token=await auth.currentUser.getIdToken();
+  const response=await fetch('/api/drive-connect',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+  const result=await response.json();if(!response.ok)throw Error(result.error||'Cannot check storage.');
+  $('driveStatus').textContent=result.connected?'Connected to '+result.email+' · Up to 25 MB per file':'Not connected yet. Connect the shop Google Drive to enable uploads.';
+  $('connectDrive').textContent=result.connected?'Reconnect Google Drive':'Connect Google Drive';
+  $('connectDrive').disabled=!result.configured;
+ }catch(e){$('driveStatus').textContent=e.message;$('connectDrive').disabled=true;}
+}
+$('connectDrive').onclick=async()=>{
+ const button=$('connectDrive');button.disabled=true;
+ try{
+  if(location.origin!=='https://printhub-portal.vercel.app')throw Error('Open https://printhub-portal.vercel.app/admin.html to connect Drive.');
+  const token=await auth.currentUser.getIdToken(true);
+  const response=await fetch('/api/drive-connect',{method:'POST',headers:{Authorization:'Bearer '+token}});
+  const result=await response.json();if(!response.ok)throw Error(result.error||'Cannot start the connection.');
+  const url=new URL(result.url);if(url.origin!=='https://accounts.google.com')throw Error('Invalid Google connection address.');
+  location.assign(url.href);
+ }catch(e){$('driveStatus').textContent=e.message;button.disabled=false;}
+};
+const driveResult=new URLSearchParams(location.search);
+if(driveResult.has('drive')){
+ if(driveResult.get('drive')==='error')alert(driveResult.get('message')||'Could not connect Google Drive. Please try again.');
+ history.replaceState(null,'',location.pathname);
+}
+
+onAuthStateChanged(auth,async u=>{
+  $('login').classList.toggle('hide',!!u);$('app').classList.toggle('hide',!u);
+  if(unsub){unsub();unsub=null;known=null}
+  if(u){checkDrive();try{await u.getIdToken(true)}catch(e){console.warn('Session refresh failed',e.code)}if(auth.currentUser?.uid!==u.uid)return;$('account').textContent='Signed in as '+(u.email||'unknown account');unsub=onSnapshot(query(collection(db,'orders'),orderBy('createdAt','desc')),s=>{
+    const l=s.docs.map(d=>d.data());
+    if(known){const n=l.filter(o=>!known.has(o.code));if(n.length){fresh=new Set(n.map(o=>o.code));beep()}}
+    known=new Set(l.map(o=>o.code));all=l;draw()},
+    e=>{
+ console.error('Orders subscription failed',e.code,e.message);
+ const message=e.code=='permission-denied'?'Your session cannot view orders. Sign out and sign in again with a shop account.':e.code=='unavailable'?'Orders are temporarily unavailable. Check your connection and reload.':'Could not load orders. Reload the page and retry.';
+ $('list').innerHTML='<div class="err" role="alert">'+esc(message)+'<br>Error: '+esc(e.code||'unknown')+'</div>';
+});setQr();getDoc(doc(db,'settings','payment')).then(s=>{const url=s.data()?.qrUrl;if(url){$('qrPreview').src=url;$('qrPreview').classList.remove('hide')}}).catch(()=>{$('paymentMessage').textContent='Cannot load payment settings. Publish the updated Firestore rules.'})}
+});
+let qrFile=null,previewUrl=null;
+const qrDrop=$('qrDrop'),qrInput=$('paymentQr');
+qrDrop.onclick=()=>qrInput.click();
+qrInput.onchange=()=>selectQr(qrInput.files[0]);
+qrDrop.addEventListener('dragover',e=>{e.preventDefault();qrDrop.classList.add('dragover')});
+qrDrop.addEventListener('dragleave',()=>qrDrop.classList.remove('dragover'));
+qrDrop.addEventListener('drop',e=>{e.preventDefault();qrDrop.classList.remove('dragover');if(e.dataTransfer.files.length!==1){$('paymentMessage').textContent='Choose one QR image at a time.';return}selectQr(e.dataTransfer.files[0])});
+async function selectQr(file){
+ if(!file||qrInput.disabled)return;
+ if(!['image/png','image/jpeg','image/webp'].includes(file.type)||!file.size||file.size>5*1024*1024){$('paymentMessage').textContent='Choose a PNG, JPG or WebP image up to 5 MB.';qrInput.value='';return}
+ try{const bitmap=await createImageBitmap(file);bitmap.close()}catch(e){$('paymentMessage').textContent='This image cannot be read. Choose another image.';return}
+ if(previewUrl)URL.revokeObjectURL(previewUrl);
+ qrFile=file;previewUrl=URL.createObjectURL(file);
+ $('qrPreview').src=previewUrl;$('qrPreview').classList.remove('hide');
+ $('qrFileName').textContent=file.name;$('savePayment').disabled=false;
+ $('paymentMessage').textContent='Image selected. Save to show it to customers.';
+}
+$('savePayment').onclick=async()=>{
+ if(!qrFile)return;
+ const button=$('savePayment');button.disabled=true;qrDrop.disabled=true;qrInput.disabled=true;button.textContent='Saving…';
+ try{
+ const image=await createImageBitmap(qrFile);
+ const scale=Math.min(1,1200/Math.max(image.width,image.height)),canvas=document.createElement('canvas');
+ canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));
+ const context=canvas.getContext('2d');context.fillStyle='#fff';context.fillRect(0,0,canvas.width,canvas.height);context.drawImage(image,0,0,canvas.width,canvas.height);image.close();
+ const prepared=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.92));
+ if(!prepared||prepared.size>2*1024*1024)throw Error('Choose a smaller or clearer QR image.');
+ const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.onerror=()=>reject(Error('Could not read the QR image.'));reader.readAsDataURL(prepared)});
+ const token=await auth.currentUser.getIdToken();
+ const response=await fetch('/api/payment-qr',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({mimeType:'image/jpeg',data})});
+ const uploaded=await response.json();if(!response.ok||!uploaded.saved)throw Error(uploaded.error||'Image upload failed. Please try again.');
+ $('qrPreview').src=uploaded.url;
+
+ qrFile=null;qrInput.value='';$('paymentMessage').textContent='Payment QR saved. Customers can now use it at checkout.';
+ }catch(e){$('paymentMessage').textContent='Could not save the payment QR. '+e.message}
+ finally{button.disabled=!qrFile;qrDrop.disabled=false;qrInput.disabled=false;button.textContent='Save payment QR'}
+};
+window.markPayment=async(c)=>{try{await updateDoc(doc(db,'orders',c),{paymentStatus:'Paid'});}catch(e){alert('Could not mark payment paid. Please retry.')}};
+function beep(){try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.value=.12;o.start();o.stop(a.currentTime+.25)}catch(e){}}
+function view(v){$('vOrd').classList.toggle('hide',v!='o');$('vQr').classList.toggle('hide',v!='q');$('vSettings').classList.toggle('hide',v!='s');$('nO').classList.toggle('on',v=='o');$('nQ').classList.toggle('on',v=='q');$('nS').classList.toggle('on',v=='s')}
+$('nO').onclick=()=>view('o');$('nQ').onclick=()=>view('q');$('nS').onclick=()=>view('s');$('q').oninput=()=>draw();
+if(driveResult.has('drive'))view('s');
+
+function draw(){
+  const cnt=s=>all.filter(o=>o.status==s).length,t0=new Date();t0.setHours(0,0,0,0);
+  const today=all.filter(o=>o.createdAt&&o.createdAt.toDate()>=t0).length;
+  $('stats').innerHTML=[['New',cnt('New')],['Printing',cnt('Printing')],['Done',cnt('Done')],["Today's orders",today]].map(([a,b])=>`<div class="st"><b>${b}</b><span>${a}</span></div>`).join('');
+  $('chips').innerHTML=['All',...ST].map(s=>`<button class="chip ${flt==s?'on':''}" onclick="sf('${s}')">${s}</button>`).join('');
+  const k=$('q').value.toLowerCase();
+  const l=all.filter(o=>(flt=='All'||o.status==flt)&&(!k||(o.code+(o.name||'')).toLowerCase().includes(k)));
+  $('list').innerHTML=l.length?l.map(o=>`<div class="card ${fresh.has(o.code)?'fresh':''}">
+   <div class="top"><span class="code">${o.code}</span><span class="tag ${o.status}">${o.status}</span></div>
+   <div class="dt">${o.createdAt?o.createdAt.toDate().toLocaleString():''} · Customer confirmed </div>
+   ${(o.name||o.contact)?`<div><b>${esc(o.name||'')}</b> ${esc(o.contact||'')}</div>`:''}
+   <div class="fl payment-detail">Payment: ${esc(o.paymentMethod||"Cash")} · ${esc(o.paymentStatus||"Pending")}<br>Total: ${typeof o.total=="number"?"₱"+o.total.toFixed(2):"Staff to confirm"}${o.paymentStatus!="Paid"?`<button class="btn" onclick="markPayment('${o.code}')">Mark payment paid</button>`:""}</div>
+   ${o.files.map((f,i)=>`<div class="fl"><b>${esc(f.name)}</b><br>${esc(f.coverage||f.color)} · ${f.size} · ${f.paper}<br>${f.sides} · ${f.printedPageCount||f.pageCount||'Unspecified'} page(s) × ${f.copies} copies${typeof f.lineTotal==='number'?' · ₱'+f.lineTotal.toFixed(2):''} · Pages: ${esc(f.pages)}${f.note?'<br>Note: '+esc(f.note):''}
+   ${fileActions(f,o,i)}</div>`).join('')}
+   <div class="seg">${ST.map(s=>`<button class="chip ${o.status==s?'on':''}" onclick="us('${o.code}','${s}')">${s}</button>`).join('')}<button class="btn red" style="min-height:36px;margin-left:auto" onclick="del('${o.code}')">Delete</button></div></div>`).join(''):'<div class="card" style="color:var(--mut)">No orders here.</div>';
+}
+function fileActions(file,order,index){
+ const created=order.createdAt?.toDate?.()?.getTime();
+ const expiry=file.storage==='drive'?(Date.parse(file.expiresAt)||(created?created+10*24*60*60*1000:0)):0;
+ if(expiry&&expiry<=Date.now())return '<p class="s">File expired after 10 days. Ask the customer to upload it again.</p>';
+ const note=expiry?'<p class="s">Available until '+esc(new Date(expiry).toLocaleString())+'</p>':'';
+ return note+`<div class="act"><button class="btn sec" onclick="openFile('${order.code}',${index})">Open</button><button class="btn" onclick="pr('${order.code}',${index})"> Print</button></div>`;
+}
+window.sf=s=>{flt=s;draw()};
+window.openFile=async(c,i)=>{
+ const target=window.open('about:blank','_blank');
+ if(!target){alert('Allow pop-ups to open this file.');return;}
+ target.document.body.textContent='Preparing your file…';target.opener=null;
+ try{
+  const file=all.find(o=>o.code===c)?.files[i];if(!file)throw Error('This order is no longer available.');
+  const token=await auth.currentUser.getIdToken();
+  const blob=await readStoredFile(file,c,i,token),url=URL.createObjectURL(blob);
+  if(blob.type==='application/octet-stream'){
+   const link=document.createElement('a');link.href=url;link.download=file.name||'printing-file';document.body.appendChild(link);link.click();link.remove();target.close();
+  }else target.location.replace(url);
+  setTimeout(()=>URL.revokeObjectURL(url),600000);
+ }catch(e){target.close();alert(e.message);}
+};
+window.pr=async(c,i)=>{
+  const f=all.find(o=>o.code==c).files[i];const ext=f.name.split('.').pop().toLowerCase();
+  const pdf=ext=='pdf',img=['jpg','jpeg','png','gif','webp'].includes(ext);
+  try{
+    if(!pdf&&!img){await window.openFile(c,i);return;}
+    const token=await auth.currentUser.getIdToken();
+    const b=await readStoredFile(f,c,i,token);
+    const u=URL.createObjectURL(pdf?new Blob([b],{type:'application/pdf'}):b);
+    const fr=document.createElement('iframe');fr.style.cssText='position:fixed;right:0;bottom:0;width:1px;height:1px;border:0';
+    fr.onload=()=>setTimeout(()=>{fr.contentWindow.focus();fr.contentWindow.print()},600);
+    fr.src=u;document.body.appendChild(fr);
+  }catch(e){alert('Could not prepare the file for printing. '+(e.message||'Please try Open instead.'))}
+};
+window.us=(c,s)=>updateDoc(doc(db,'orders',c),{status:s});
+const deletingOrders=new Set();
+window.del=async c=>{
+ if(deletingOrders.has(c)||!confirm('Permanently delete order '+c+' and its uploaded files?'))return;
+ deletingOrders.add(c);
+ try{
+ const user=auth.currentUser;if(!user)throw Error('Please sign in again.');
+ const token=await user.getIdToken();
+ const response=await fetch('/api/delete-order',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({code:c})});
+ let result;try{result=await response.json()}catch{throw Error('File cleanup is unavailable. The order was kept. Please retry after deployment.')}
+ if(!response.ok)throw Error(result.error||'Could not delete the order. Please retry.');
+ }catch(e){alert(e.message)}finally{deletingOrders.delete(c)}
+};
+function setQr(){const u=location.href.replace(/admin(\.html)?(\?.*|#.*)?$/,'');$('uin').value=u;qr();$('uin').oninput=qr}
+function qr(){const u=$('uin').value.trim();$('qr').innerHTML='';$('qurl').textContent=u;if(u)new QRCode($('qr'),{text:u,width:300,height:300,correctLevel:QRCode.CorrectLevel.M})}
+</script></body></html>

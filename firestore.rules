@@ -1,0 +1,71 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /settings/storage {
+      // Only encrypted connection data is stored here. The decryption key is server-only.
+      allow get: if true;
+      allow create, update: if request.auth != null
+        && request.resource.data.keys().hasOnly(['driveConnection'])
+        && request.resource.data.driveConnection is string
+        && request.resource.data.driveConnection.size() <= 12000;
+      allow delete: if request.auth != null;
+    }
+    match /settings/payment {
+      allow get: if true;
+      allow create, update: if request.auth != null
+        && request.resource.data.keys().hasOnly(['qrUrl', 'qrFile'])
+        && request.resource.data.qrUrl is string
+        && request.resource.data.qrUrl.matches('/api/payment-qr[?]v=[A-Za-z0-9_-]+')
+        && request.resource.data.qrFile is map
+        && request.resource.data.qrFile.storage == 'drive'
+        && request.resource.data.qrFile.receipt is string
+        && request.resource.data.qrFile.receipt.size() <= 12000;
+      allow delete: if request.auth != null;
+    }
+    function isDriveFile(files, index) {
+      return files.size() <= index || (
+        files[index] is map
+        && files[index].storage == 'drive'
+        && files[index].driveFileId is string
+        && files[index].receipt is string
+        && files[index].receipt.size() <= 12000
+        && files[index].byteSize is int
+        && files[index].byteSize > 0
+        && files[index].byteSize <= 26214400
+      );
+    }
+    match /orders/{id} {
+      // Anyone (customers) can create an order, nobody else can read it
+      allow create: if request.resource.data.status == 'New'
+                    && request.resource.data.paymentStatus == 'Pending'
+                    && request.resource.data.paymentMethod in ['Cash', 'QR Ph']
+                    && request.resource.data.name is string
+                    && request.resource.data.name.size() <= 100
+                    && request.resource.data.files is list
+                    && request.resource.data.files.size() > 0
+                    && request.resource.data.files.size() <= 20
+                    && isDriveFile(request.resource.data.files, 0)
+                    && isDriveFile(request.resource.data.files, 1)
+                    && isDriveFile(request.resource.data.files, 2)
+                    && isDriveFile(request.resource.data.files, 3)
+                    && isDriveFile(request.resource.data.files, 4)
+                    && isDriveFile(request.resource.data.files, 5)
+                    && isDriveFile(request.resource.data.files, 6)
+                    && isDriveFile(request.resource.data.files, 7)
+                    && isDriveFile(request.resource.data.files, 8)
+                    && isDriveFile(request.resource.data.files, 9)
+                    && isDriveFile(request.resource.data.files, 10)
+                    && isDriveFile(request.resource.data.files, 11)
+                    && isDriveFile(request.resource.data.files, 12)
+                    && isDriveFile(request.resource.data.files, 13)
+                    && isDriveFile(request.resource.data.files, 14)
+                    && isDriveFile(request.resource.data.files, 15)
+                    && isDriveFile(request.resource.data.files, 16)
+                    && isDriveFile(request.resource.data.files, 17)
+                    && isDriveFile(request.resource.data.files, 18)
+                    && isDriveFile(request.resource.data.files, 19);
+      // All accounts signed in through this Firebase project can manage orders
+      allow read, update, delete: if request.auth != null;
+    }
+  }
+}

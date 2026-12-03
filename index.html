@@ -1,0 +1,127 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>PrintHub | Send files for printing</title><link rel="icon" type="image/svg+xml" href="./favicon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./ui.css"></head><body class="customer"><div class="wrap">
+<div class="hd"><div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M7 8V3h10v5M7 17H4V9h16v8h-3M7 14h10v7H7z"/><path d="M16 11h1"/></svg></div><div><h1 id="shop">Send Files</h1><p class="s" style="margin:0">Send your files for printing</p></div></div>
+<div id="prog"><div class="step-labels"><span>Files</span><span>Settings</span><span>Payment</span></div><div class="dots"><div class="dot on" id="d1"></div><div class="dot" id="d2"></div><div class="dot" id="d3"></div></div><p class="s" id="stepTxt"></p></div>
+
+<div id="s1"><h2>Let’s get it on paper.</h2><p class="s">Upload your files. Choose your settings. You’re all set.</p>
+<input id="fi" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.csv,.txt,.rtf,.odt,.ods,.odp,.jpg,.jpeg,.png,.gif,.webp,.bmp,.tif,.tiff" multiple class="hide">
+<button class="pick" onclick="fi.click()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 16v5h16v-5"/></svg><strong>Choose your files</strong><small id="fileHint">PDF, Word, PowerPoint, Excel, text or images · checking file limit…</small></button>
+<div id="fl"></div><p id="retentionNote" class="s hide">Drive files are available for 10 days after upload, then automatically deleted. Please keep your original copy.</p><p class="s">Read how we handle your files in our <a href="./privacy.html">privacy notice</a>.</p></div>
+
+<div id="s2" class="hide"><h2> Print settings</h2><div class="card"><b>Rates per printed page</b><p>Black &amp; white: Text only ₱5 · With graphics ₱10–15 (₱10 short/A4; ₱15 long)</p><p>Colored: Minimal color ₱10 · Full color ₱25</p></div><div id="settings"></div><div class="card" id="estimate" role="status" aria-live="polite"></div></div>
+
+<div id="s3" class="hide"><h2> Check and send</h2><div id="sum"></div><div class="card"><fieldset class="payment-options"><legend>How would you like to pay?</legend><div class="payment-choices"><label class="payment-choice"><input type="radio" name="paymentMethod" value="Cash" checked><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M5 9h1m12 6h1"/></svg><span><strong>Cash at counter</strong><small>Pay when you visit the shop</small></span></label><label class="payment-choice"><input type="radio" name="paymentMethod" value="QR Ph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM15 15h3v3h3v3h-6zM21 12v3M12 3v9H3M12 15v6"/></svg><span><strong>QR Ph</strong><small>Scan with your banking or e-wallet app</small></span></label></div></fieldset><div id="payqr" class="hide"><p>Scan the shop QR and enter the total shown. Staff will confirm payment.</p><img id="payimg" alt="Shop QR Ph" style="max-width:100%"><p id="payhelp"></p></div></div>
+<label style="display:flex;gap:12px;align-items:flex-start;margin-top:16px">
+<input type="checkbox" id="ok" style="width:32px;height:32px;flex:none;margin-top:3px;accent-color:#24634f">
+<span>Everything is correct. I understand changes after printing starts may be charged.</span></label></div>
+
+<div role="status" aria-live="polite" id="msg"></div>
+<div class="nav" id="nav"><button class="btn sec" id="back">Back</button><button class="btn" id="next">Next</button></div>
+
+<div id="done" class="hide card" style="text-align:center"><h2> Order sent!</h2><p>Your order number:</p><div class="code" id="oc"></div>
+<p>Show this number at the counter.<br>We will confirm the price before printing.</p>
+<button class="btn" style="margin-top:16px" onclick="location.reload()">Send another order</button></div>
+</div>
+
+<script type="module">
+import {CFG} from './config.js';
+import {unitRate,selectedPageCount,filePrice} from './pricing.mjs';
+import {detectPageCount} from './page-count.mjs';
+import {storageStatus,uploadFile} from './storage.mjs';
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import {getFirestore,doc,setDoc,serverTimestamp,getDoc} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+const db=getFirestore(initializeApp(CFG.firebase));
+const $=id=>document.getElementById(id);
+$('shop').textContent=CFG.shopName;document.title=CFG.shopName+' | Customer printing';
+let step=1,items=[];
+let storage=null;
+const readyStorage=storageStatus().then(value=>{storage=value;$('fileHint').textContent='PDF, Word, PowerPoint, Excel, text or images · up to '+Math.round(value.maxFileBytes/1024/1024)+' MB each';$('retentionNote').classList.toggle('hide',value.provider!=='drive');return value}).catch(error=>{$('fileHint').textContent=error.message||'Cannot check upload availability. Reload the page to retry.';return null});
+let paymentSettings={};
+getDoc(doc(db,'settings','payment')).then(s=>{paymentSettings=s.data()||{};if(paymentSettings.qrUrl)$('payimg').src=paymentSettings.qrUrl;$('payhelp').textContent=paymentSettings.qrUrl?'Verify the recipient in your banking app.':'QR payment is not configured. Please choose cash.'}).catch(()=>{$('payhelp').textContent='QR payment unavailable. Please choose cash.'});
+document.querySelectorAll('input[name=paymentMethod]').forEach(input=>input.onchange=()=>$('payqr').classList.toggle('hide',input.value!='QR Ph'));
+const rate=unitRate;
+const total=()=>items.reduce((n,x)=>n+filePrice(x),0);
+
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const OPT={
+ color:[['','Black & White'],['','Colored']],
+ size:[['','Short (8.5x11)'],['','A4'],['','Long (8.5x13)']],
+ coverage:[['','Text only'],['','With graphics'],['','Minimal color'],['','Full color']],
+ paper:[['','Plain bond paper'],['','Photo paper'],['','Sticker paper'],['','Cardstock']],
+ sides:[['','One side'],['','Both sides']]};
+const LBL={coverage:'Print type <small>Text & graphics are black and white</small>',color:'Color <small>/ Kulay</small>',size:'Paper size <small>/ Laki ng papel</small>',paper:'Paper type <small>/ Uri ng papel</small>',sides:'Print on <small>/ Pag-print</small>'};
+
+function show(){
+  for(let i=1;i<=3;i++){$('s'+i).classList.toggle('hide',i!=step);$('d'+i).classList.toggle('on',i<=step)}
+  $('stepTxt').textContent=`Step ${step} of 3`;
+  $('back').style.visibility=step==1?'hidden':'visible';
+  $('next').textContent=step==3?'Send order':'Continue';
+  $('msg').innerHTML='';
+  if(step==1)drawFiles();if(step==2){drawSettings();updateEstimate();}if(step==3)drawSum();
+  scrollTo(0,0);
+}
+const err=t=>$('msg').innerHTML=`<div class="err">${t}</div>`;
+const printableExtensions=new Set('pdf doc docx ppt pptx xls xlsx csv txt rtf odt ods odp jpg jpeg png gif webp bmp tif tiff'.split(' '));
+const validFile=f=>!!storage&&printableExtensions.has(f.name.split('.').pop().toLowerCase())&&f.size>0&&f.size<=storage.maxFileBytes;
+$('fi').onchange=async e=>{
+ const selected=[...e.target.files];
+ await readyStorage;
+ if(!storage){e.target.value='';return err('File uploads are temporarily unavailable. Reload the page to retry.');}
+ if(selected.some(f=>!validFile(f))){e.target.value='';return err('Choose printable documents or images only, between 1 byte and '+Math.round(storage.maxFileBytes/1024/1024)+' MB each. PDF, Word, PowerPoint, Excel, CSV, text, RTF, OpenDocument and common images are supported.');}
+ if(items.length+selected.length>20){e.target.value='';return err('You can send up to 20 files per order.');}
+ $('msg').textContent='';
+ const added=selected.map(f=>({f,color:'Black & White',size:'Short (8.5x11)',paper:'Plain bond paper',sides:'One side',coverage:'Text only',pageCount:'',copies:1,pages:'',note:'',counting:true,countNote:'Checking page count…'}));
+ items.push(...added);e.target.value='';drawFiles();
+ await Promise.all(added.map(async item=>{
+  try{const result=await detectPageCount(item.f);item.pageCount=result.count||'';item.countNote=result.note;}
+  catch(e){item.pageCount='';item.countNote='Could not detect pages. Enter the count from print preview, or try an unlocked PDF.';}
+  finally{item.counting=false;if(step===1)drawFiles();if(step===2)drawSettings();}
+ }));
+};
+function drawFiles(){$('fl').innerHTML=items.map((x,i)=>`<div class="card chip"><span>${esc(x.f.name)}<small class="file-count">${x.counting?'Checking pages…':x.pageCount?x.pageCount+' page(s) detected — confirm in settings':'Page count needed in settings'}</small></span><button class="btn red sm" onclick="rm(${i})">Remove</button></div>`).join('')}
+window.rm=i=>{items.splice(i,1);drawFiles()};
+const tiles=(i,k)=>`<div class="lbl">${k==='color'?'Print color':k==='coverage'?'Print type':LBL[k]}</div><div class="tiles">${(k==='coverage'?OPT[k].filter(([,t])=>items[i].color==='Colored'?t.includes('color'):!t.includes('color')):OPT[k]).map(([ic,t])=>`<button class="tile ${items[i][k]==t?'on':''}" aria-pressed="${items[i][k]==t}" onclick="st(${i},'${k}','${t}')">${t}</button>`).join('')}</div>`;
+function drawSettings(){$('settings').innerHTML=items.map((x,i)=>`<div class="card"><b style="word-break:break-all"> ${esc(x.f.name)}</b>
+${tiles(i,'size')}${tiles(i,'color')}${tiles(i,'coverage')}${tiles(i,'sides')}
+<label class="lbl">Total pages in this file<input type="number" min="1" max="10000" value="${x.pageCount}" ${x.counting?'disabled':''} placeholder="Enter page count" oninput="items[${i}].pageCount=this.value;updateEstimate()"><small>${esc(x.countNote)} Count each printed side as one page.</small></label><div class="lbl">How many copies? <small>/ Ilan</small></div><div class="cnt"><button class="btn sec" onclick="cp(${i},-1)">−</button><span id="cp${i}">${x.copies}</span><button class="btn sec" onclick="cp(${i},1)">+</button></div>
+<div class="lbl">Pages to print <small>Leave empty for all pages; e.g. 1-3, 5</small></div><input type="text" value="${esc(x.pages)}" placeholder="Example: 1-5" oninput="items[${i}].pages=this.value;updateEstimate()">
+<div class="lbl">Message for staff <small>(optional)</small></div><input type="text" value="${esc(x.note)}" oninput="items[${i}].note=this.value"></div>`).join('')}
+window.updateEstimate=()=>{
+ try{$('estimate').textContent='Estimated total: ₱'+total().toFixed(2);}
+ catch(e){$('estimate').textContent=e.message;}
+};
+window.items=items;
+window.st=(i,k,v)=>{items[i][k]=v;if(k==='color')items[i].coverage=v==='Colored'?'Minimal color':'Text only';drawSettings();updateEstimate()};
+window.cp=(i,d)=>{items[i].copies=Math.min(10000,Math.max(1,items[i].copies+d));$('cp'+i).textContent=items[i].copies;updateEstimate()};
+function drawSum(){$('sum').innerHTML='<div class="card"><b>Total: ₱'+total().toFixed(2)+'</b><p>Rate per printed page × pages × copies. Plain bond paper rates; staff will verify your page count and category.</p></div>'+items.map(x=>`<div class="card"><b style="word-break:break-all"> ${esc(x.f.name)}</b><br>${x.coverage} · ${x.size} · ₱${rate(x).toFixed(2)}/page<br>${x.paper} · ${x.sides}<br>${selectedPageCount(x)} page(s) × ${x.copies} copies × ₱${rate(x).toFixed(2)} = <strong>₱${filePrice(x).toFixed(2)}</strong><br>Pages to print: ${esc(x.pages||'All')}${x.note?'<br>Note: '+esc(x.note):''}</div>`).join('')}
+
+$('back').onclick=()=>{step--;show()};
+$('next').onclick=async()=>{
+  if(step==1&&!items.length)return err('Please choose at least one file.');
+  if(items.some(x=>x.counting))return err('Please wait while we check the page counts.');
+  if(step>=2){try{total()}catch(e){return err(e.message)}}
+  if(step<3){step++;return show()}
+  if(!$('ok').checked)return err('Please tick the box to confirm.');
+  if(document.querySelector('input[name=paymentMethod]:checked').value=='QR Ph'&&!paymentSettings.qrUrl)return err('Choose cash until the shop adds its QR Ph.');
+  await send();
+};
+async function send(){
+  try{total()}catch(e){return err(e.message)}
+  if(items.some(x=>!validFile(x.f)))return err('Remove unsupported or oversized files before sending.');
+  const btn=$('next');btn.disabled=true;const files=[];
+  try{
+    for(let i=0;i<items.length;i++){
+      btn.textContent=`Sending file ${i+1} of ${items.length}…`;
+      const x=items[i];
+      if(!x.uploaded)x.uploaded=await uploadFile(x.f,storage,p=>{btn.textContent=`Sending file ${i+1} of ${items.length} · ${Math.round(p*100)}%…`});
+      files.push({name:x.f.name,...x.uploaded,color:x.coverage.includes('color')?'Colored':'Black & White',coverage:x.coverage,pageCount:Number(x.pageCount),printedPageCount:selectedPageCount(x),lineTotal:filePrice(x),unitPrice:rate(x),size:x.size,paper:x.paper,sides:x.sides,copies:x.copies,pages:x.pages||'All',note:x.note});
+    }
+    const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='PR-';for(let i=0;i<4;i++)c+=A[Math.floor(Math.random()*A.length)];
+    await setDoc(doc(db,'orders',c),{code:c,name:'',contact:'',status:'New',confirmed:true,total:total(),paymentMethod:document.querySelector('input[name=paymentMethod]:checked').value,paymentStatus:'Pending',createdAt:serverTimestamp(),files});
+    ['s3','nav','prog','msg'].forEach(i=>$(i).classList.add('hide'));$('oc').textContent=c;$('done').classList.remove('hide');scrollTo(0,0);
+  }catch(e){btn.disabled=false;btn.textContent='Send order';$('msg').textContent='Could not send. '+(e.message||'Check your internet and try again.')}
+}
+show();
+</script></body></html>

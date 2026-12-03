@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Privacy notice | PrintHub</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./ui.css">
+  <style>
+    .privacy{max-width:760px;margin:32px auto;padding:0 20px 48px;line-height:1.65}
+    .privacy h1{font-size:clamp(28px,5vw,40px);line-height:1.2}
+    .privacy h2{font-size:21px;margin-top:28px}
+    .privacy a{color:#24634f;text-decoration:underline;overflow-wrap:anywhere}
+  </style>
+</head>
+<body>
+  <main class="privacy">
+    <a href="./">← Back to the printing website</a>
+    <h1>Privacy notice</h1>
+    <p>PrintHub uses this website to receive printing files and help shop staff manage orders.</p>
+    <p class="s">Last updated: November 6, 2026</p>
+
+    <h2>Information the website handles</h2>
+    <p>When you submit an order, the website stores your uploaded files and their filenames, printing instructions, page counts, copies, estimated price, payment method, confirmation, order number, and order time. Staff can update the printing and payment status. Information you include inside a document or staff note is also part of your submission.</p>
+    <p>The website records whether you choose cash or QR Ph and whether staff mark the payment as paid. It does not collect banking passwords, card numbers, or e-wallet login credentials. QR payments take place in your banking or e-wallet app.</p>
+
+    <h2>How the information is used</h2>
+    <p>Shop staff use these details to review, download, print, and manage your order and confirm its payment. Submit only files you want the shop to handle for printing.</p>
+
+    <h2>Storage and service providers</h2>
+    <p>The site is hosted on Vercel. Google Firebase stores order details and manages staff sign-in. Once the shop connects Google Drive, new customer files are stored in the shop's Drive and accessed through the signed-in admin website.</p>
+    <p>Google Drive is the website's only file-storage provider. The shop's payment QR image is stored in a separate Drive folder and displayed publicly at checkout. Customer printing files remain accessible through the signed-in admin website.</p>
+    <p>Your browser also connects to services that supply the site's fonts and document-reading libraries. These providers may process connection information such as your IP address and browser details to deliver their services.</p>
+
+    <h2>Google Drive connection</h2>
+    <p>Only the shop authorizes its Google account. Customers do not need a Google account to upload files. The website requests the <code>drive.file</code> permission to create and manage files used with this application, rather than access to the shop's entire Drive.</p>
+    <p>The connection uses the shop account's email address to confirm the intended account. Google authorization tokens stay on the server. The stored refresh token is encrypted with a key kept in the hosting environment; it is not sent to customer browsers.</p>
+    <p>The shop can disconnect the application through its Google account's third-party access settings. Doing so stops the website from accessing Drive until the shop reconnects it; it does not automatically delete files already stored there.</p>
+
+    <h2>Access, retention, and deletion</h2>
+    <p>Signed-in shop staff can access submitted orders and files. Google Drive uploads are available through the website for 10 days after upload. A daily cleanup removes Drive files once they are at least 10 days old, so physical deletion normally happens on the next daily run after expiry. Order records remain for the shop's reference. Keep your own original copy of submitted files.</p>
+    <p>Staff can delete files sooner using the admin Delete action, which removes an order's uploaded files before removing the order record. If cleanup fails, the order is kept so staff can retry. The 10-day cleanup also covers completed uploads without an order. The active payment QR is kept until staff replace or remove it.</p>
+    <p>For a request to remove a submitted file or order, contact the shop and provide your order number so staff can identify it.</p>
+  </main>
+</body>
+</html>
