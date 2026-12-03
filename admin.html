@@ -142,7 +142,7 @@ fillRates(DEFAULT_RATES);
 getDoc(doc(db,'settings','prices')).then(s=>{const r=s.data()?.rates;if(validRates(r))fillRates(r)}).catch(()=>{});
 const themeBox=$('themes');let chosenTheme='green';
 themeBox.innerHTML=Object.entries(THEMES).map(([n,c])=>'<button type="button" class="theme-pick" data-theme-pick="'+n+'" style="background:'+c+'" aria-label="'+n+' theme" title="'+n+'"></button>').join('');
-const markTheme=n=>{chosenTheme=n;themeBox.querySelectorAll('[data-theme-pick]').forEach(b=>b.classList.toggle('on',b.dataset.themePick===n));applyTheme(n)};
+const markTheme=n=>{chosenTheme=n;themeBox.querySelectorAll('[data-theme-pick]').forEach(b=>b.classList.toggle('on',b.dataset.themePick===n));applyTheme(n,false)};
 themeBox.onclick=e=>{const b=e.target.closest('[data-theme-pick]');if(b)markTheme(b.dataset.themePick)};
 getDoc(doc(db,'settings','theme')).then(s=>{const n=s.data()?.name;markTheme(Object.hasOwn(THEMES,n)?n:'green')}).catch(()=>markTheme('green'));
 $('saveTheme').onclick=async()=>{try{await setDoc(doc(db,'settings','theme'),{name:chosenTheme});$('themeMessage').textContent='Theme saved. Customer pages use it on their next visit.'}catch(e){$('themeMessage').textContent='Could not save the theme. Try again.'}};
