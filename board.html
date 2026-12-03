@@ -4,20 +4,31 @@
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./ui.css">
 <style>
-  .board{max-width:760px;margin:auto;padding:20px 14px 36px}
-  .board h1{font-size:22px}
-  .board header p{margin:6px 0 0;font-size:14px}
-  .cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
-  .col{background:#fff;border:1px solid var(--line);border-radius:var(--r-md);padding:14px}
-  .col h2{font-size:17px;margin-bottom:0}
-  .codes{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;min-height:56px}
-  .tick{font-family:var(--display);font-size:clamp(17px,4.6vw,24px);font-weight:800;letter-spacing:.04em;padding:6px 10px;border-radius:var(--r-sm);background:var(--tint);border:1px solid var(--line)}
+  /* Pickup board: printing tickets are outlined; ready tickets are solid with torn notches. */
+  .board{max-width:720px;margin:auto;padding:22px 16px 40px}
+  .board header{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:6px 16px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+  .board h1{font-size:22px;margin:0}
+  .board header p{margin:0;font-size:14px}
+  .cols{display:grid;grid-template-columns:1fr 1fr}
+  .col{padding:18px 14px 8px}
+  .col + .col{border-left:1px solid var(--line)}
+  .col h2{font-size:18px;margin:0}
+  .codes{display:flex;flex-wrap:wrap;align-content:flex-start;gap:10px;margin-top:14px;min-height:64px}
+  .tick{position:relative;font-family:var(--display);font-weight:800;font-size:clamp(18px,5vw,26px);line-height:1;letter-spacing:.05em;padding:12px 14px;border:1.5px solid var(--ink);border-radius:6px;color:var(--ink)}
   .ready .tick{background:var(--blue);border-color:var(--blue);color:#fff}
-  .codes .s{font-size:14px}
+  .ready .tick::before,.ready .tick::after{content:"";position:absolute;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;background:var(--paper)}
+  .ready .tick::before{left:-8px}
+  .ready .tick::after{right:-8px}
+  .codes .s{align-self:center;margin:0;font-size:14px}
+  @media(max-width:420px){
+    .board{padding:16px 12px 32px}
+    .col{padding:14px 10px 6px}
+    .codes{gap:8px}
+  }
 </style>
 </head>
 <body class="customer"><div class="board">
-<header><h1 id="shop">PrintHub</h1><p class="s">Live order board. Codes appear here as orders are printed and when they are ready for pickup.</p></header>
+<header><h1 id="shop">PrintHub</h1><p class="s">Codes appear when printing starts and when an order is ready.</p></header>
 <div class="cols">
   <section class="col"><h2>Printing</h2><div class="codes" id="printing"></div></section>
   <section class="col ready"><h2>Ready for pickup</h2><div class="codes" id="ready"></div></section>
