@@ -57,6 +57,10 @@ Sound and full quality: [docs/brag.mp4](docs/brag.mp4)
 
 ![Admin Orders page with demo orders](docs/screenshots/admin-orders.png)
 
+**Staff Prices tab**
+
+![Admin Prices tab with the rate for each print type](docs/screenshots/admin-prices.png)
+
 The board screenshots show the empty state, before any order is printing.
 
 ## User guide
