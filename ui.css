@@ -111,7 +111,7 @@ main{padding:44px 48px;min-width:0;max-width:1600px;width:100%;margin:0 auto}
 .st b{display:block;font-family:var(--display);font-size:38px;line-height:1.1;font-variant-numeric:tabular-nums}
 .st span{font-size:14px;color:var(--mut)}
 .bar{display:flex;gap:12px;flex-wrap:wrap;margin:28px 0;align-items:center}
-.bar input{max-width:320px}
+.bar input{flex:1;min-width:240px;max-width:none}
 .bar .chip,.seg .chip{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;border:1px solid var(--line);background:#fff;border-radius:var(--r-sm);min-height:40px;padding:8px 14px;color:var(--mut);font-size:14px;font-weight:500}
 .bar .chip:hover,.seg .chip:hover{border-color:var(--blue);color:var(--blue)}
 .bar .chip.on,.seg .chip.on{background:var(--blue);color:#fff;border-color:var(--blue)}
