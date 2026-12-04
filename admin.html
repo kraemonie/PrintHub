@@ -35,7 +35,7 @@ import {DEFAULT_RATES,COVERAGES,validRates} from './pricing.mjs';
 import {applyTheme,THEMES} from './theme.mjs';
 import {CFG} from './config.js';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut,EmailAuthProvider,reauthenticateWithCredential} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import {getFirestore,collection,query,orderBy,onSnapshot,doc,updateDoc,getDoc,setDoc,deleteDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 const app=initializeApp(CFG.firebase),auth=getAuth(app),db=getFirestore(app);
 const $=id=>document.getElementById(id);
@@ -153,10 +153,13 @@ $('saveRates').onclick=()=>{
  const changes=COVERAGES.flatMap(c=>[0,1].filter(k=>savedRates[c][k]!==r[c][k]).map(k=>esc(c+' ('+(k?'long':'short')+' paper): ₱'+savedRates[c][k]+' → ₱'+r[c][k])));
  if(!changes.length){$('ratesMessage').textContent='No changes to save.';return}
  const o=document.createElement('div');o.className='overlay';
- o.innerHTML='<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="saveTitle"><h2 id="saveTitle">Save changes?</h2><ul class="changes">'+changes.map(x=>'<li>'+x+'</li>').join('')+'</ul><div class="actions"><button class="btn sec" id="saveNo">Cancel</button><button class="btn" id="saveYes">Confirm</button></div></div>';
+ o.innerHTML='<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="saveTitle"><h2 id="saveTitle">Save changes?</h2><ul class="changes">'+changes.map(x=>'<li>'+x+'</li>').join('')+'</ul><label class="s" for="savePw">Enter your admin password to confirm</label><input id="savePw" type="password" autocomplete="current-password" required><p id="savePwMsg" role="alert" class="s"></p><div class="actions"><button class="btn sec" id="saveNo">Cancel</button><button class="btn" id="saveYes">Confirm</button></div></div>';
  document.body.appendChild(o);
  $('saveNo').onclick=()=>o.remove();
- $('saveYes').onclick=async()=>{$('saveYes').disabled=true;
+ $('saveYes').onclick=async()=>{const pw=$('savePw').value;if(!pw){$('savePwMsg').textContent='Enter your password.';return}
+  $('saveYes').disabled=true;$('savePwMsg').textContent='';
+  try{await reauthenticateWithCredential(auth.currentUser,EmailAuthProvider.credential(auth.currentUser.email,pw))}
+  catch(e){$('savePwMsg').textContent='Wrong password. Prices were not changed.';$('saveYes').disabled=false;$('savePw').value='';return}
   try{await setDoc(doc(db,'settings','prices'),{rates:r});fillRates(r);o.remove();$('ratesMessage').innerHTML='<strong>Prices saved. New orders use these rates.</strong><br>Changed: '+changes.join('<br>')}
   catch(e){o.remove();$('ratesMessage').textContent='Could not save prices. Check your connection and try again.'}};
 };
