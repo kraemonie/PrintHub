@@ -193,7 +193,7 @@ input[type=file]{display:none}
 
 /* Colour themes (fixed choices). Green is the default in :root above. */
 html[data-theme=ocean]{--blue:#1f5a8a;--blue-ink:#164469;--blue-soft:#e6eef6;--blue-ring:#bcd3e8;--pink:#6fa3cc;--paper:#f3f6f9;--tint:#f0f4f8;--ink:#15283a;--mut:#4f5f70;--line:#d5dee8}
-html[data-theme=terracotta]{--blue:#9a4a2f;--blue-ink:#74361f;--blue-soft:#f6e9e1;--blue-ring:#e8c3b1;--pink:#cf8a6b;--paper:#faf5f0;--tint:#f7f1eb;--ink:#3a2418;--mut:#6e5a4e;--line:#e6dbd2}
+html[data-theme=terracotta]{--blue:#5c3a21;--blue-ink:#462a17;--blue-soft:#f3e9e1;--blue-ring:#d9b9a3;--pink:#a8735a;--paper:#faf5f0;--tint:#f7f1eb;--ink:#2a1a10;--mut:#6e5a4e;--line:#e6dbd2}
 html[data-theme=slate]{--blue:#3d4f63;--blue-ink:#2c3a4a;--blue-soft:#e8ecf1;--blue-ring:#c3ccd7;--pink:#7d93a9;--paper:#f4f5f7;--tint:#f1f3f6;--ink:#1d2530;--mut:#5a6470;--line:#dde1e7}
 html[data-theme=red]{--blue:#b42318;--blue-ink:#8a1a12;--blue-soft:#fbe4e1;--blue-ring:#f2b8b2;--pink:#e2776e;--paper:#fdf5f4;--tint:#fbeeec;--ink:#3b1613;--mut:#7a4a45;--line:#efd5d1}
 html[data-theme=pink]{--blue:#a23b6b;--blue-ink:#7c2b51;--blue-soft:#f9e3ee;--blue-ring:#eab7cf;--pink:#d983ac;--paper:#fdf4f7;--tint:#fbeff4;--ink:#3d1528;--mut:#7a5566;--line:#efd6e1}
