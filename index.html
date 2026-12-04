@@ -155,6 +155,7 @@ function watch(c){
     const s=snap.exists()?snap.data().status:'New';
     if(s===lastStatus)return;
     lastStatus=s;
+    if(s==='Picked')localStorage.removeItem(KEY); // shared computers: don't keep a picked-up code
     $('track').textContent=STATUS_TEXT[s]||'Status: '+s;
     if(s==='Done'&&localStorage.getItem(NOTIFIED)!==c){localStorage.setItem(NOTIFIED,c);readyAlert(c)}
   },()=>{$('track').textContent='We cannot update this order right now. Reload the page to retry.'});
