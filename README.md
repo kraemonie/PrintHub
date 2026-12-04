@@ -71,8 +71,9 @@ The board screenshots show the empty state, before any order is printing.
 - **Staff:** sign in on the [admin page](https://printhub-portal.vercel.app/admin.html),
   check new orders, open or print each file, mark payments, and update status.
   Setting an order to **Printing** or **Done** also updates the public board.
-  The QR Code view prints the customer poster. Prices sets the rates. Settings
-  connects Google Drive and uploads the payment QR.
+  The QR Code view prints the customer poster. Prices sets the rates, and
+  Settings picks the colour theme, connects Google Drive, and uploads the
+  payment QR.
 
 ## Links
 
@@ -132,9 +133,17 @@ Staff sign in with a Firebase account. The admin has three views:
   customer page.
 - **Prices:** sets the rate per printed page for each print type, for short and
   long paper. Pressing Save opens a "Save changes?" box that lists each change.
-  Nothing is saved until staff press Confirm. New orders use the new rates.
-- **Settings:** connects a Google Drive account for file storage (any Google
-  account can be connected) and uploads the QR Ph image customers see at checkout.
+  Staff re-enter their admin password, and nothing is saved until Confirm. New
+  orders use the new rates.
+- **Settings:**
+  - **Colour theme:** picks one of eight colours (green, ocean, terracotta, slate,
+    red, pink, yellow, white). The customer pages, the board and the tab icon
+    use the saved theme. Clicking a swatch only previews it on the admin page
+    until Save theme is pressed.
+  - **Google Drive:** connects any Google account for file storage. Disconnect
+    Drive removes the saved connection; uploads stop until it is connected again.
+  - **Payment QR:** uploads the QR Ph image customers see at checkout. Remove QR
+    deletes it, so customers can only pay cash until a new one is uploaded.
 
 ## What is stored, and where
 
@@ -185,7 +194,10 @@ download checks, receipt-protected deletion, payment QR safety, and expiry.
 - Rates per printed page are changed by staff in the admin **Prices** tab. They
   are saved in Firestore (`settings/prices`). If that document is missing, the
   built-in rates in `pricing.mjs` are used.
-- Colours and type are set in the `:root` block at the top of `ui.css`.
+- Type and the default green are set in the `:root` block at the top of `ui.css`.
+  The colour themes are the `html[data-theme=...]` blocks below it. Their names
+  are listed in `theme.mjs` and in `firestore.rules`. Adding a theme means
+  changing all three, then publishing the rules.
 - Access rules are in `firestore.rules`. Publish them after any change.
 - Deployment changes, environment variables, and Google Drive setup are in
   [SETUP.md](SETUP.md).
