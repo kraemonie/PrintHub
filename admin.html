@@ -85,7 +85,7 @@ if(driveResult.has('drive')){
 onAuthStateChanged(auth,async u=>{
   $('login').classList.toggle('hide',!!u);$('app').classList.toggle('hide',!u);
   if(unsub){unsub();unsub=null;known=null}
-  if(u){checkDrive();try{await u.getIdToken(true)}catch(e){console.warn('Session refresh failed',e.code)}if(auth.currentUser?.uid!==u.uid)return;$('account').textContent='Signed in as '+(u.email||'unknown account');unsub=onSnapshot(query(collection(db,'orders'),orderBy('createdAt','desc')),s=>{
+  if(u){checkDrive();try{await u.getIdToken(true)}catch(e){console.warn('Session refresh failed',e.code)}if(auth.currentUser?.uid!==u.uid)return;$('account').textContent='Signed in as '+(u.email||'unknown account');unsub=onSnapshot(query(collection(db,'orders'),orderBy('createdAt','asc')),s=>{
     const l=s.docs.map(d=>d.data());
     if(known){const n=l.filter(o=>!known.has(o.code));if(n.length){fresh=new Set(n.map(o=>o.code));beep()}}
     known=new Set(l.map(o=>o.code));all=l;draw()},
