@@ -41,5 +41,5 @@ test('files outside Drive are rejected without contacting another storage servic
 test('missing Drive connection never falls back to another file service',async()=>{
  const s=await load(),original=global.fetch;
  global.fetch=async()=>new Response('{}',{status:404});
- try{const response={statusCode:200,setHeader(){},status(n){this.statusCode=n;return this},json(v){this.body=v}};await require('../api/storage-status')({method:'GET'},response);assert.equal(response.body.provider,'drive');assert.equal(response.body.connected,false);assert.equal(response.body.maxFileBytes,25*1024*1024);}finally{global.fetch=original}
+ try{const response={statusCode:200,setHeader(){},status(n){this.statusCode=n;return this},json(v){this.body=v}};await require('../api/storage-status')({method:'GET'},response);assert.equal(response.body.provider,'drive');assert.equal(response.body.connected,false);assert.equal(response.body.maxFileBytes,50*1024*1024);}finally{global.fetch=original}
 });

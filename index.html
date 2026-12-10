@@ -11,7 +11,7 @@
 <button class="pick" onclick="fi.click()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 16v5h16v-5"/></svg><strong>Choose your files</strong><small id="fileHint">PDF, Word, PowerPoint, Excel, text or images · checking file limit…</small></button>
 <div id="fl"></div><p id="retentionNote" class="s hide">Drive files are available for 10 days after upload, then automatically deleted. Please keep your original copy.</p><p class="s">Read how we handle your files in our <a href="./privacy.html">privacy notice</a>.</p></div>
 
-<div id="s2" class="hide"><h2> Print settings</h2><div class="card"><b>Rates per printed page</b><p id="rateBlack"></p><p id="rateColor"></p></div><div id="settings"></div><div class="card" id="estimate" role="status" aria-live="polite"></div></div>
+<div id="s2" class="hide"><h2> Print settings</h2><div class="card" id="ratecard"><b>Rates per printed page</b><p id="rateBlack"></p><p id="rateColor"></p></div><div id="settings"></div><div class="card" id="estimate" role="status" aria-live="polite"></div></div>
 
 <div id="s3" class="hide"><h2> Check and send</h2><div id="sum"></div><div class="card"><fieldset class="payment-options"><legend>How would you like to pay?</legend><div class="payment-choices"><label class="payment-choice"><input type="radio" name="paymentMethod" value="Cash" checked><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M5 9h1m12 6h1"/></svg><span><strong>Cash at counter</strong><small>Pay when you visit the shop</small></span></label><label class="payment-choice"><input type="radio" name="paymentMethod" value="QR Ph" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 3h6v6H3zM15 3h6v6h-6zM3 15h6v6H3zM15 15h3v3h3v3h-6zM21 12v3M12 3v9H3M12 15v6"/></svg><span><strong>QR Ph</strong><small id="qrNote">Checking if QR Ph is available…</small></span></label></div></fieldset><div id="payqr" class="hide"><p>Scan the shop QR and enter the total shown. Staff will confirm payment.</p><img id="payimg" alt="Shop QR Ph" style="max-width:100%"><p id="payhelp"></p></div></div>
 <label style="display:flex;gap:12px;align-items:flex-start;margin-top:16px">
@@ -48,12 +48,14 @@ let paymentSettings={};
 const setQrAvailable=(available,note)=>{const qr=document.querySelector('input[value="QR Ph"]');qr.disabled=!available;$('qrNote').textContent=available?'Scan with your banking or e-wallet app':note;if(!available&&qr.checked){document.querySelector('input[value="Cash"]').checked=true;$('payqr').classList.add('hide')}};
 const showRates=r=>{const g=r['With graphics'],m=r['Minimal color'],fc=r['Full color'],t=r['Text only'];$('rateBlack').innerHTML='Black &amp; white: Text only ₱'+t[0]+' · With graphics ₱'+g[0]+'–'+g[1]+' (₱'+g[0]+' short/A4; ₱'+g[1]+' long)';$('rateColor').textContent='Colored: Minimal color ₱'+m[0]+' · Full color ₱'+fc[0]};
 showRates(DEFAULT_RATES);
+getDoc(doc(db,'settings','pricing')).then(s=>{pricingOn=s.data()?.enabled!==false;$('ratecard').classList.toggle('hide',!pricingOn);if(step==2)drawSettings();if(step==3)drawSum();updateEstimate()}).catch(()=>{});
 getDoc(doc(db,'settings','prices')).then(s=>{const r=s.data()?.rates;if(validRates(r)){setRates(r);showRates(r);if(step==2)drawSettings();if(step==3)drawSum();updateEstimate()}}).catch(()=>{});
 getDoc(doc(db,'settings','theme')).then(s=>{const n=s.data()?.name;if(Object.hasOwn(THEMES,n))applyTheme(n)}).catch(()=>{});
 getDoc(doc(db,'settings','payment')).then(s=>{paymentSettings=s.data()||{};if(paymentSettings.qrUrl){$('payimg').src=paymentSettings.qrUrl;setQrAvailable(true)}else setQrAvailable(false,'Not available yet. Pay cash at the counter.')}).catch(()=>setQrAvailable(false,'Not available right now. Pay cash at the counter.'));
 document.querySelectorAll('input[name=paymentMethod]').forEach(input=>input.onchange=()=>$('payqr').classList.toggle('hide',input.value!='QR Ph'));
 const rate=unitRate;
-const total=()=>items.reduce((n,x)=>n+filePrice(x),0);
+let pricingOn=true;
+const total=()=>pricingOn?items.reduce((n,x)=>n+filePrice(x),0):0;
 
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const OPT={
@@ -100,13 +102,13 @@ ${tiles(i,'size')}${tiles(i,'color')}${tiles(i,'coverage')}${tiles(i,'sides')}
 <div class="lbl">Pages to print <small>Leave empty for all pages; e.g. 1-3, 5</small></div><input type="text" value="${esc(x.pages)}" placeholder="Example: 1-5" oninput="items[${i}].pages=this.value;updateEstimate()">
 <div class="lbl">Message for staff <small>(optional)</small></div><input type="text" value="${esc(x.note)}" oninput="items[${i}].note=this.value"></div>`).join('')}
 window.updateEstimate=()=>{
- try{$('estimate').textContent='Estimated total: ₱'+total().toFixed(2);}
+ try{$('estimate').textContent=pricingOn?'Estimated total: ₱'+total().toFixed(2):'Price will be confirmed with staff at the counter.';}
  catch(e){$('estimate').textContent=e.message;}
 };
 window.items=items;
 window.st=(i,k,v)=>{items[i][k]=v;if(k==='color')items[i].coverage=v==='Colored'?'Minimal color':'Text only';drawSettings();updateEstimate()};
 window.cp=(i,d)=>{items[i].copies=Math.min(10000,Math.max(1,(Number(items[i].copies)||1)+d));$('cp'+i).value=items[i].copies;updateEstimate()};
-function drawSum(){$('sum').innerHTML='<div class="card"><b>Total: ₱'+total().toFixed(2)+'</b><p>Rate per printed page × pages × copies. Plain bond paper rates; staff will verify your page count and category.</p></div>'+items.map(x=>`<div class="card"><b style="word-break:break-all"> ${esc(x.f.name)}</b><br>${x.coverage} · ${x.size} · ₱${rate(x).toFixed(2)}/page<br>${x.paper} · ${x.sides}<br>${selectedPageCount(x)} page(s) × ${x.copies} copies × ₱${rate(x).toFixed(2)} = <strong>₱${filePrice(x).toFixed(2)}</strong><br>Pages to print: ${esc(x.pages||'All')}${x.note?'<br>Note: '+esc(x.note):''}</div>`).join('')}
+function drawSum(){$('sum').innerHTML=(pricingOn?'<div class="card"><b>Total: ₱'+total().toFixed(2)+'</b><p>Rate per printed page × pages × copies. Plain bond paper rates; staff will verify your page count and category.</p></div>':'<div class="card"><b>Price will be confirmed with staff at the counter.</b></div>')+items.map(x=>`<div class="card"><b style="word-break:break-all"> ${esc(x.f.name)}</b><br>${x.coverage} · ${x.size}${pricingOn?' · ₱'+rate(x).toFixed(2)+'/page':''}<br>${x.paper} · ${x.sides}<br>${pricingOn?selectedPageCount(x)+' page(s) × '+x.copies+' copies × ₱'+rate(x).toFixed(2)+' = <strong>₱'+filePrice(x).toFixed(2)+'</strong><br>':selectedPageCount(x)+' page(s) × '+x.copies+' copies<br>'}Pages to print: ${esc(x.pages||'All')}${x.note?'<br>Note: '+esc(x.note):''}</div>`).join('')}
 
 $('back').onclick=()=>{step--;show()};
 $('next').onclick=async()=>{
@@ -128,10 +130,10 @@ async function send(){
       btn.textContent=`Sending file ${i+1} of ${items.length}…`;
       const x=items[i];
       if(!x.uploaded)x.uploaded=await uploadFile(x.f,storage,p=>{btn.textContent=`Sending file ${i+1} of ${items.length} · ${Math.round(p*100)}%…`});
-      files.push({name:x.f.name,...x.uploaded,color:x.coverage.includes('color')?'Colored':'Black & White',coverage:x.coverage,pageCount:Number(x.pageCount),printedPageCount:selectedPageCount(x),lineTotal:filePrice(x),unitPrice:rate(x),size:x.size,paper:x.paper,sides:x.sides,copies:x.copies,pages:x.pages||'All',note:x.note});
+      files.push({name:x.f.name,...x.uploaded,color:x.coverage.includes('color')?'Colored':'Black & White',coverage:x.coverage,pageCount:Number(x.pageCount),printedPageCount:selectedPageCount(x),lineTotal:pricingOn?filePrice(x):null,unitPrice:pricingOn?rate(x):null,size:x.size,paper:x.paper,sides:x.sides,copies:x.copies,pages:x.pages||'All',note:x.note});
     }
     const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='PR-';for(let i=0;i<4;i++)c+=A[Math.floor(Math.random()*A.length)];
-    await setDoc(doc(db,'orders',c),{code:c,name:'',contact:'',status:'New',confirmed:true,total:total(),paymentMethod:document.querySelector('input[name=paymentMethod]:checked').value,paymentStatus:'Pending',createdAt:serverTimestamp(),files});
+    await setDoc(doc(db,'orders',c),{code:c,name:'',contact:'',status:'New',confirmed:true,total:pricingOn?total():null,paymentMethod:document.querySelector('input[name=paymentMethod]:checked').value,paymentStatus:'Pending',createdAt:serverTimestamp(),files});
     removeEventListener('beforeunload',leaveWarn);
     localStorage.setItem(KEY,c);sentPopup(c);
   }catch(e){removeEventListener('beforeunload',leaveWarn);btn.disabled=false;btn.textContent='Send order';$('msg').textContent='Could not send. '+(e.message||'Check your internet and try again.')}
@@ -140,6 +142,8 @@ async function send(){
 const KEY='printhub-order',NOTIFIED='printhub-order-notified';
 const STATUS_TEXT={New:'Received. We will start printing soon.',Printing:'Printing now.',Done:'Your order is ready. Come to the counter to pick it up.',Picked:'Picked up. Thank you for printing with us!'};
 const leaveWarn=e=>{e.preventDefault();e.returnValue=''};
+// Ask before a refresh or close loses files or settings not yet sent (once sent, the order is saved, so no warning).
+addEventListener('beforeunload',e=>{if(items.length&&!localStorage.getItem(KEY)){e.preventDefault();e.returnValue=''}});
 const originalTitle=document.title;
 let unwatch=null,lastStatus=null,flashTimer=null;
 function sentPopup(c){showDone(c);const o=document.createElement('div');o.className='overlay';o.innerHTML='<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="sentTitle"><h2 id="sentTitle">Order sent!</h2><p>Your order number is</p><div class="code">'+esc(c)+'</div><button class="btn" id="sentOk">OK</button></div>';document.body.appendChild(o);$('sentOk').onclick=()=>o.remove()}

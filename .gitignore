@@ -6,3 +6,5 @@ firebase-debug.log
 firestore-debug.log
 client_secret*.json
 *-credentials.json
+
+.vercel

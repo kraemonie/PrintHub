@@ -20,9 +20,9 @@ test('connection secrets are encrypted and purpose-bound; tamper and expiry are 
  assert.throws(()=>d.unseal(changed,'connection'));
  assert.throws(()=>d.unseal(d.seal({expiresAt:Date.now()-1},'upload'),'upload'));
 });
-test('accepts the inclusive 25 MiB limit and rejects empty, oversized, and executable files',()=>{
- const d=load(); assert.equal(d.validateFile({name:'print.pdf',size:25*1024*1024}).size,25*1024*1024);
- for(const size of [0,-1,25*1024*1024+1,1.2])assert.throws(()=>d.validateFile({name:'print.pdf',size}));
+test('accepts the inclusive 50 MiB limit and rejects empty, oversized, and executable files',()=>{
+ const d=load(); assert.equal(d.validateFile({name:'print.pdf',size:50*1024*1024}).size,50*1024*1024);
+ for(const size of [0,-1,50*1024*1024+1,1.2])assert.throws(()=>d.validateFile({name:'print.pdf',size}));
  assert.throws(()=>d.validateFile({name:'print.html',size:1}));
  assert.throws(()=>d.validateFile({name:'../print.pdf',size:1}));
 });

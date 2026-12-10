@@ -88,7 +88,7 @@ The board screenshots show the empty state, before any order is printing.
 
 1. **Files.** The customer chooses one or more files (PDF, Word, PowerPoint,
    Excel, CSV, text, RTF, OpenDocument, or common images). Each file can be up
-   to 25 MB, and an order can hold up to 20 files. The page counts pages in the
+   to 50 MB, and an order can hold up to 20 files. The page counts pages in the
    browser: PDFs and PowerPoint slides are counted automatically, and other
    formats ask for a manual count.
 2. **Settings.** For each file the customer picks the paper size, print colour,

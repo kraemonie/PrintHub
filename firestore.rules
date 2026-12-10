@@ -40,6 +40,14 @@ service cloud.firestore {
         && rateOk(request.resource.data.rates['Full color']);
       allow delete: if request.auth != null;
     }
+    match /settings/pricing {
+      // Turns the price system on or off. Only signed-in staff can change it.
+      allow get: if true;
+      allow create, update: if request.auth != null
+        && request.resource.data.keys().hasOnly(['enabled'])
+        && request.resource.data.enabled is bool;
+      allow delete: if request.auth != null;
+    }
     match /settings/theme {
       // Public colour theme for customer pages and the board. Only signed-in staff can change it.
       allow get: if true;
@@ -57,7 +65,7 @@ service cloud.firestore {
         && files[index].receipt.size() <= 12000
         && files[index].byteSize is int
         && files[index].byteSize > 0
-        && files[index].byteSize <= 26214400
+        && files[index].byteSize <= 52428800
       );
     }
     match /orders/{id} {

@@ -1,5 +1,5 @@
 const CHUNK_BYTES=4*1024*1024;
-export const DRIVE_LIMIT=25*1024*1024;
+export const DRIVE_LIMIT=50*1024*1024;
 function printMime(file){
  const extension=String(file.name||'').split('.').pop().toLowerCase();
  return ({pdf:'application/pdf',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',gif:'image/gif',webp:'image/webp',bmp:'image/bmp',tif:'image/tiff',tiff:'image/tiff',txt:'text/plain',csv:'text/csv'})[extension]||'application/octet-stream';
@@ -43,7 +43,7 @@ export async function readFile(file,code,index,token){
  if(file.storage!=='drive')throw Error('This file is not stored in the shop Google Drive.');
  if(!token)throw Error('Please sign in again.');
  if(!Number.isSafeInteger(file.byteSize)||file.byteSize<1||file.byteSize>DRIVE_LIMIT)throw Error('Invalid file size.');
- // Fetch pieces in parallel (4 at a time) so a 25 MB file is not one slow round trip after another.
+ // Fetch pieces in parallel (4 at a time) so a 50 MB file is not one slow round trip after another.
  const starts=[];for(let start=0;start<file.byteSize;start+=CHUNK_BYTES)starts.push(start);
  const parts=new Array(starts.length);let next=0;
  const fetchPart=async start=>{

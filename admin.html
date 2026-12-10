@@ -22,10 +22,11 @@
 <div id="qr" style="display:inline-block;padding:12px"></div><p id="qurl" style="word-break:break-all;color:#555;font-size:15px"></p></div>
 <div class="noprint" style="max-width:520px;margin:18px auto"><label for="uin">Customer page link</label><input id="uin">
 <button class="btn" style="width:100%;margin-top:14px" onclick="print()"> Print this poster</button></div></div>
-<div id="vPrices" class="hide"><header class="page-heading"><h1>Prices</h1><p class="s">Rates per printed page. Changes apply to orders placed after you save.</p></header>
+<div id="vPrices" class="hide"><header class="page-heading"><h1>Prices</h1><p class="s">Turn pricing on or off, and set the rates per printed page.</p></header>
+<section class="card payment-settings noprint"><h2>Pricing</h2><p class="s">When pricing is off, customers send files without prices, and you agree on the price at the counter.</p><p id="pricingStatus" class="s"></p><button class="btn" id="togglePricing" disabled>Loading…</button><p id="pricingMsg" role="status"></p></section>
 <section class="card payment-settings noprint"><div id="rateRows"></div><button class="btn" id="saveRates" style="margin-top:16px">Save prices</button><p id="ratesMessage" role="status"></p></section></div>
 <div id="vSettings" class="hide"><header class="page-heading"><h1>Settings</h1><p class="s">Manage file storage and your shop payment QR.</p></header>
-<section class="card payment-settings noprint"><h2>Google Drive</h2><p id="driveStatus" role="status">Checking storage connection…</p><button class="btn" id="connectDrive" disabled>Connect Google Drive</button> <button class="btn red" id="disconnectDrive">Disconnect Drive</button><p class="s">Connect the shop account to accept files up to 25 MB. Drive files expire after 10 days and are removed by daily cleanup; order records stay in Orders.</p></section>
+<section class="card payment-settings noprint"><h2>Google Drive</h2><p id="driveStatus" role="status">Checking storage connection…</p><button class="btn" id="connectDrive" disabled>Connect Google Drive</button> <button class="btn red" id="disconnectDrive">Disconnect Drive</button><p class="s">Connect the shop account to accept files up to 50 MB. Drive files expire after 10 days and are removed by daily cleanup; order records stay in Orders.</p></section>
 <section class="card payment-settings noprint"><h2>Colour theme</h2><p class="s">Pick the colours for the customer pages, the order board and this admin page.</p><div id="themes" class="theme-row" style="display:flex;gap:12px;flex-wrap:wrap"></div><button class="btn" id="saveTheme" style="margin-top:16px">Save theme</button><p id="themeMessage" role="status"></p></section>
 <section class="card payment-settings noprint"><h2>Shop payment QR</h2><p class="s">Drop your QR Ph image here or choose it from your device. Customers will see the saved QR at checkout.</p><input id="paymentQr" type="file" accept="image/png,image/jpeg,image/webp" class="hide"><button type="button" class="pick" id="qrDrop"><strong>Drop your QR image here</strong><small>or tap to choose · PNG, JPG or WebP · up to 5 MB</small></button><img id="qrPreview" class="hide" alt="Shop QR Ph preview" style="display:block;width:260px;max-width:100%;margin:16px auto"><p id="qrFileName" class="s"></p><button class="btn" id="savePayment" disabled>Save payment QR</button> <button class="btn red" id="removeQr">Remove QR</button><p id="paymentMessage" role="status"></p></section></div></main></div>
 
@@ -51,7 +52,7 @@ async function checkDrive(){
   const token=await auth.currentUser.getIdToken();
   const response=await fetch('/api/drive-connect',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
   const result=await response.json();if(!response.ok)throw Error(result.error||'Cannot check storage.');
-  $('driveStatus').textContent=result.connected?'Connected to '+result.email+' · Up to 25 MB per file':'Not connected yet. Connect the shop Google Drive to enable uploads.';
+  $('driveStatus').textContent=result.connected?'Connected to '+result.email+' · Up to 50 MB per file':'Not connected yet. Connect the shop Google Drive to enable uploads.';
   $('connectDrive').textContent=result.connected?'Reconnect Google Drive':'Connect Google Drive';
   $('connectDrive').disabled=!result.configured;
  }catch(e){$('driveStatus').textContent=e.message;$('connectDrive').disabled=true;}
@@ -141,6 +142,10 @@ let savedRates=DEFAULT_RATES;
 const fillRates=r=>{savedRates=r;COVERAGES.forEach((c,i)=>{$('rate-'+i+'-0').value=r[c][0];$('rate-'+i+'-1').value=r[c][1]})};
 fillRates(DEFAULT_RATES);
 getDoc(doc(db,'settings','prices')).then(s=>{const r=s.data()?.rates;if(validRates(r))fillRates(r)}).catch(()=>{});
+let pricingEnabled=true;
+const showPricing=()=>{$('pricingStatus').innerHTML=pricingEnabled?'<strong>Status: Pricing is ON.</strong> Customers see prices.':'<strong>Status: Pricing is OFF.</strong> Customers send files without prices.';$('togglePricing').textContent=pricingEnabled?'Turn pricing off':'Turn pricing on';$('togglePricing').disabled=false};
+getDoc(doc(db,'settings','pricing')).then(s=>{pricingEnabled=s.data()?.enabled!==false;showPricing()}).catch(()=>{$('pricingMsg').textContent='Cannot load pricing setting.'});
+$('togglePricing').onclick=async()=>{const next=!pricingEnabled;$('togglePricing').disabled=true;try{await setDoc(doc(db,'settings','pricing'),{enabled:next});pricingEnabled=next;$('pricingMsg').textContent=next?'Pricing is on. Customers see prices.':'Pricing is off. Customers send files without prices.'}catch(e){$('pricingMsg').textContent='Could not change pricing. Try again.'}showPricing()};
 const themeBox=$('themes');let chosenTheme='green';
 themeBox.innerHTML=Object.entries(THEMES).map(([n,c])=>'<button type="button" class="theme-pick" data-theme-pick="'+n+'" style="background:'+c+'" aria-label="'+n+' theme" title="'+n+'"></button>').join('');
 const markTheme=n=>{chosenTheme=n;themeBox.querySelectorAll('[data-theme-pick]').forEach(b=>b.classList.toggle('on',b.dataset.themePick===n));applyTheme(n,false)};
@@ -182,7 +187,7 @@ function draw(){
    <div class="fl payment-detail">Payment: ${esc(o.paymentMethod||"Cash")} · ${esc(o.paymentStatus||"Pending")}<br>Total: ${typeof o.total=="number"?"₱"+o.total.toFixed(2):"Staff to confirm"}${o.paymentStatus!="Paid"?`<button class="btn" data-act="pay" data-code="${esc(o.code)}">Mark payment paid</button>`:""}</div>
    ${o.files.map((f,i)=>`<div class="fl"><b>${esc(f.name)}</b><br>${esc(f.coverage||f.color)} · ${esc(f.size)} · ${esc(f.paper)}<br>${esc(f.sides)} · ${esc(f.printedPageCount||f.pageCount||'Unspecified')} page(s) × ${esc(f.copies)} copies${typeof f.lineTotal==='number'?' · ₱'+f.lineTotal.toFixed(2):''} · Pages: ${esc(f.pages)}${f.note?'<br>Note: '+esc(f.note):''}
    ${fileActions(f,o,i)}</div>`).join('')}
-   <div class="seg">${ST.map(s=>`<button class="chip ${o.status==s?'on':''}" data-act="status" data-code="${esc(o.code)}" data-status="${s}">${s}</button>`).join('')}<button class="btn red" style="min-height:36px;margin-left:auto" data-act="del" data-code="${esc(o.code)}">Delete</button></div></div>`).join(''):'<div class="card" style="color:var(--mut)">No orders here.</div>';
+   <div class="seg">${ST.map(s=>`<button class="chip ${o.status==s?'on':''}" data-act="status" data-code="${esc(o.code)}" data-status="${s}">${s}</button>`).join('')}</div><div class="del-row"><button class="btn red" style="min-height:36px" data-act="del" data-code="${esc(o.code)}">Delete</button></div></div>`).join(''):'<div class="card" style="color:var(--mut)">No orders here.</div>';
 }
 function fileActions(file,order,index){
  const created=order.createdAt?.toDate?.()?.getTime();
