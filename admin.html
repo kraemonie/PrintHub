@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="./ui.css"></head><body class="admin">
 
 <div id="login" class="hide"><h2 id="ln" style="margin-top:0">Admin</h2>
-<label for="em">Email</label><input id="em" type="email"><label for="pw">Password</label><div style="display:flex;gap:8px"><input id="pw" type="password" style="flex:1"><button type="button" class="btn sec" id="togglePw" aria-label="Show password" aria-pressed="false">Show</button></div>
+<label for="em">Email</label><input id="em" type="email"><label for="pw">Password</label><div style="display:flex;gap:8px"><input id="pw" type="password" style="flex:1"><button type="button" class="btn sec" id="togglePw" aria-label="Show password" aria-pressed="false" title="Show password" style="width:48px;padding:0;display:grid;place-items:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
 <div id="lerr"></div><button class="btn" style="width:100%;margin-top:18px" id="lb">Log in</button></div>
 
 <div id="app" class="hide">
@@ -43,7 +43,7 @@ $('ln').textContent=CFG.shopName+' – Admin';$('sn').textContent=' '+CFG.shopNa
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ST=['New','Printing','Done','Picked'];let all=[],flt='New',known=null,fresh=new Set(),unsub;
 
-$('togglePw').onclick=()=>{const show=$('pw').type==='password';$('pw').type=show?'text':'password';$('togglePw').textContent=show?'Hide':'Show';$('togglePw').setAttribute('aria-pressed',String(show))};
+$('togglePw').onclick=()=>{const show=$('pw').type==='password';$('pw').type=show?'text':'password';$('togglePw').setAttribute('aria-label',show?'Hide password':'Show password');$('togglePw').title=show?'Hide password':'Show password';$('togglePw').setAttribute('aria-pressed',String(show))};
 $('lb').onclick=()=>signInWithEmailAndPassword(auth,$('em').value,$('pw').value).catch(()=>$('lerr').innerHTML='<div class="err">Wrong email or password.</div>');
 $('out').onclick=()=>signOut(auth);
 async function checkDrive(){
