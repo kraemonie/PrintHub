@@ -96,7 +96,7 @@ window.rm=i=>{items.splice(i,1);drawFiles()};
 const tiles=(i,k)=>`<div class="lbl">${k==='color'?'Print color':k==='coverage'?'Print type':LBL[k]}</div><div class="tiles">${(k==='coverage'?OPT[k].filter(([,t])=>items[i].color==='Colored'?t.includes('color'):!t.includes('color')):OPT[k]).map(([ic,t])=>`<button class="tile ${items[i][k]==t?'on':''}" aria-pressed="${items[i][k]==t}" onclick="st(${i},'${k}','${t}')">${t}</button>`).join('')}</div>`;
 function drawSettings(){$('settings').innerHTML=items.map((x,i)=>`<div class="card"><b style="word-break:break-all"> ${esc(x.f.name)}</b>
 ${tiles(i,'size')}${tiles(i,'color')}${tiles(i,'coverage')}${tiles(i,'sides')}
-<label class="lbl">Total pages in this file<input type="number" min="1" max="10000" value="${x.pageCount}" ${x.counting?'disabled':''} placeholder="Enter page count" oninput="items[${i}].pageCount=this.value;updateEstimate()"><small>${esc(x.countNote)} Count each printed side as one page.</small></label><div class="lbl">How many copies? <small>/ Ilan</small></div><div class="cnt"><button class="btn sec" onclick="cp(${i},-1)">−</button><span id="cp${i}">${x.copies}</span><button class="btn sec" onclick="cp(${i},1)">+</button></div>
+<label class="lbl">Total pages in this file<input type="number" min="1" max="10000" value="${x.pageCount}" ${x.counting?'disabled':''} placeholder="Enter page count" oninput="items[${i}].pageCount=this.value;updateEstimate()"><small>${esc(x.countNote)} Count each printed side as one page.</small></label><div class="lbl">How many copies? <small>/ Ilan</small></div><div class="cnt"><button class="btn sec" onclick="cp(${i},-1)">−</button><input id="cp${i}" type="number" min="1" max="10000" inputmode="numeric" value="${x.copies}" aria-label="Number of copies" oninput="items[${i}].copies=Number(this.value);updateEstimate()"><button class="btn sec" onclick="cp(${i},1)">+</button></div>
 <div class="lbl">Pages to print <small>Leave empty for all pages; e.g. 1-3, 5</small></div><input type="text" value="${esc(x.pages)}" placeholder="Example: 1-5" oninput="items[${i}].pages=this.value;updateEstimate()">
 <div class="lbl">Message for staff <small>(optional)</small></div><input type="text" value="${esc(x.note)}" oninput="items[${i}].note=this.value"></div>`).join('')}
 window.updateEstimate=()=>{
@@ -105,7 +105,7 @@ window.updateEstimate=()=>{
 };
 window.items=items;
 window.st=(i,k,v)=>{items[i][k]=v;if(k==='color')items[i].coverage=v==='Colored'?'Minimal color':'Text only';drawSettings();updateEstimate()};
-window.cp=(i,d)=>{items[i].copies=Math.min(10000,Math.max(1,items[i].copies+d));$('cp'+i).textContent=items[i].copies;updateEstimate()};
+window.cp=(i,d)=>{items[i].copies=Math.min(10000,Math.max(1,(Number(items[i].copies)||1)+d));$('cp'+i).value=items[i].copies;updateEstimate()};
 function drawSum(){$('sum').innerHTML='<div class="card"><b>Total: ₱'+total().toFixed(2)+'</b><p>Rate per printed page × pages × copies. Plain bond paper rates; staff will verify your page count and category.</p></div>'+items.map(x=>`<div class="card"><b style="word-break:break-all"> ${esc(x.f.name)}</b><br>${x.coverage} · ${x.size} · ₱${rate(x).toFixed(2)}/page<br>${x.paper} · ${x.sides}<br>${selectedPageCount(x)} page(s) × ${x.copies} copies × ₱${rate(x).toFixed(2)} = <strong>₱${filePrice(x).toFixed(2)}</strong><br>Pages to print: ${esc(x.pages||'All')}${x.note?'<br>Note: '+esc(x.note):''}</div>`).join('')}
 
 $('back').onclick=()=>{step--;show()};

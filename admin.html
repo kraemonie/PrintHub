@@ -135,7 +135,7 @@ $('savePayment').onclick=async()=>{
 window.markPayment=async(c)=>{try{await updateDoc(doc(db,'orders',c),{paymentStatus:'Paid'});}catch(e){alert('Could not mark payment paid. Please retry.')}};
 function beep(){try{const a=new (window.AudioContext||window.webkitAudioContext)(),o=a.createOscillator(),g=a.createGain();o.connect(g);g.connect(a.destination);o.frequency.value=880;g.gain.value=.12;o.start();o.stop(a.currentTime+.25)}catch(e){}}
 const rateRows=$('rateRows');
-rateRows.innerHTML=COVERAGES.map((c,i)=>`<div class="rate-row"><b>${esc(c)}</b><label>Short / A4 paper <input type="number" min="1" max="1000" step="1" id="rate-${i}-0"></label><label>Long paper <input type="number" min="1" max="1000" step="1" id="rate-${i}-1"></label></div>`).join('');
+rateRows.innerHTML=COVERAGES.map((c,i)=>`<div class="rate-row"><b>${esc(c)}</b><label>Short / A4 paper <span class="peso">₱</span><input type="number" min="1" max="1000" step="1" id="rate-${i}-0"></label><label>Long paper <span class="peso">₱</span><input type="number" min="1" max="1000" step="1" id="rate-${i}-1"></label></div>`).join('');
 let savedRates=DEFAULT_RATES;
 const fillRates=r=>{savedRates=r;COVERAGES.forEach((c,i)=>{$('rate-'+i+'-0').value=r[c][0];$('rate-'+i+'-1').value=r[c][1]})};
 fillRates(DEFAULT_RATES);

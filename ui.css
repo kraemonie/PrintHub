@@ -201,3 +201,6 @@ html[data-theme=yellow]{--blue:#8a5a00;--blue-ink:#674200;--blue-soft:#fdf0c8;--
 html[data-theme=white]{--blue:#1f2937;--blue-ink:#111827;--blue-soft:#f1f3f5;--blue-ring:#cbd2db;--pink:#6b7280;--paper:#ffffff;--tint:#f6f7f9;--ink:#111827;--mut:#4b5563;--line:#e2e5ea}
 .theme-pick{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);padding:0}
 .theme-pick.on{outline:3px solid var(--ink);outline-offset:2px}
+.cnt input{width:100%;min-width:0;border:0;background:transparent;text-align:center;font:inherit;color:inherit;-moz-appearance:textfield}
+.cnt input::-webkit-inner-spin-button,.cnt input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.peso{font-weight:700;margin-right:6px}
